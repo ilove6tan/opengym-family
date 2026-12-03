@@ -4,11 +4,20 @@ import { configOf } from './config.js';
 import { json, HttpError } from './http.js';
 import { csrfOk } from './csrf.js';
 import { cookieToken, sessionUser } from './session.js';
+import { addressOf, takeBurst, pausedFor, tooMany } from './store/throttle.js';
 import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
+import { accountRoutes } from './routes/account.js';
 import { dataRoutes } from './routes/data.js';
 
-const routes = { ...authRoutes, ...adminRoutes, ...dataRoutes };
+const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes };
+
+// 原版 THROTTLED（server.js 1236）只留這裡有的接口：每個地址每分鐘 60 次；輸換機碼另外算輸錯次數
+const THROTTLED = {
+  'POST /api/device-link/options': 'link', 'POST /api/device-link/verify': 'link',
+  'POST /api/account/passkeys/options': null, 'POST /api/account/device-link': null,
+  'DELETE /api/account/passkeys': null, 'POST /api/account/delete': null,
+};
 
 async function handleApi(req, env) {
   let cfg;
@@ -26,6 +35,12 @@ async function handleApi(req, env) {
     }
     console.warn(`refused cross-origin ${key}`);
     return json(403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: cfg.ORIGIN });
+  }
+  if (key in THROTTLED) {
+    const addr = addressOf(req);
+    const kind = THROTTLED[key];
+    const wait = await takeBurst(env.DB, addr) || (kind ? await pausedFor(env.DB, kind, addr) : 0);
+    if (wait) return tooMany(wait);
   }
   try {
     return await handler(ctx);

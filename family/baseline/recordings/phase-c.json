@@ -1,0 +1,1585 @@
+[
+  {
+    "step": "C01 第一個帳號註冊（管理員兼擁有者）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C04 列出自己的 Face ID",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/account/passkeys"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.389Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": true,
+        "deleteBlocked": "last-admin"
+      }
+    }
+  },
+  {
+    "step": "C05 刪唯一一支 Face ID 要擋",
+    "who": "charlie",
+    "req": {
+      "method": "DELETE",
+      "path": "/api/account/passkeys?id=…"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "this passkey is the only way into this profile",
+        "code": "last-way-in"
+      }
+    }
+  },
+  {
+    "step": "C06 刪不存在的 Face ID",
+    "who": "charlie",
+    "req": {
+      "method": "DELETE",
+      "path": "/api/account/passkeys?id=…"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "passkey not found",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "C07 加 Face ID 沒先確認身分要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/options"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "confirm with your passkey first",
+        "code": "passkey-required"
+      }
+    }
+  },
+  {
+    "step": "C08 拿別人的 Face ID 確認身分要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/options"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "the passkey could not be verified",
+        "code": "passkey"
+      }
+    }
+  },
+  {
+    "step": "C09 確認身分後拿到新增選項",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/options"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "cid": "fSr6I5XtWkjRXb49VIXURA",
+        "options": {
+          "challenge": "xukqfuwHnANDDooZ_U387SppVEIfTZmHEDtY7wvj0MY",
+          "rp": {
+            "name": "openGym",
+            "id": "localhost"
+          },
+          "user": {
+            "id": "SkJJckJ0U0Vqd0ZyVDhIUw",
+            "name": "Charlie測試",
+            "displayName": "Charlie測試"
+          },
+          "pubKeyCredParams": [
+            {
+              "alg": -8,
+              "type": "public-key"
+            },
+            {
+              "alg": -7,
+              "type": "public-key"
+            },
+            {
+              "alg": -257,
+              "type": "public-key"
+            }
+          ],
+          "timeout": 60000,
+          "attestation": "none",
+          "excludeCredentials": [
+            {
+              "id": "GYWFllG3lzuY1vmDiwinEw",
+              "transports": [
+                "internal",
+                "hybrid"
+              ],
+              "type": "public-key"
+            }
+          ],
+          "authenticatorSelection": {
+            "residentKey": "required",
+            "userVerification": "preferred",
+            "requireResidentKey": true
+          },
+          "extensions": {
+            "credProps": true
+          },
+          "hints": []
+        }
+      }
+    }
+  },
+  {
+    "step": "C10 新增第二支 Face ID",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.420Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          },
+          {
+            "id": "24nh-3eykSSeZkkX5O533Q",
+            "name": "iPad 測試",
+            "created": "2026-12-03T14:53:16.423Z",
+            "lastUsed": null,
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": false
+      }
+    }
+  },
+  {
+    "step": "C11 同一個挑戰碼不能再用",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/verify"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "challenge expired, try again",
+        "code": "challenge-expired"
+      }
+    }
+  },
+  {
+    "step": "C12 改名",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/rename"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.420Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          },
+          {
+            "id": "24nh-3eykSSeZkkX5O533Q",
+            "name": "平板",
+            "created": "2026-12-03T14:53:16.423Z",
+            "lastUsed": null,
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": false
+      }
+    }
+  },
+  {
+    "step": "C13 改不存在的",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/rename"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "passkey not found",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "C13b 別人的 Face ID 不能改",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/passkeys/rename"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "passkey not found",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "C14 現在有兩支",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/account/passkeys"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.420Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          },
+          {
+            "id": "24nh-3eykSSeZkkX5O533Q",
+            "name": "平板",
+            "created": "2026-12-03T14:53:16.423Z",
+            "lastUsed": null,
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": false,
+        "deleteBlocked": "last-admin"
+      }
+    }
+  },
+  {
+    "step": "C14b 新加的那支可以登入",
+    "who": "charlieIpad2",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C15 刪除沒確認身分要擋",
+    "who": "charlie",
+    "req": {
+      "method": "DELETE",
+      "path": "/api/account/passkeys?id=…"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "confirm with your passkey first",
+        "code": "passkey-required"
+      }
+    }
+  },
+  {
+    "step": "C16 確認身分後刪掉第二支",
+    "who": "charlie",
+    "req": {
+      "method": "DELETE",
+      "path": "/api/account/passkeys?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.438Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": true
+      }
+    }
+  },
+  {
+    "step": "C16b 刪掉的那支不能登入",
+    "who": "charlieIpad3",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "unknown passkey, create a profile first",
+        "code": "unknown-credential"
+      }
+    }
+  },
+  {
+    "step": "C17 產生換機碼沒確認身分要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/device-link"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "confirm with your passkey first",
+        "code": "passkey-required"
+      }
+    }
+  },
+  {
+    "step": "C18 產生換機碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/device-link"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "CWVG-2T2J-CYSK",
+        "expires": 1796310196445
+      }
+    }
+  },
+  {
+    "step": "C19 新手機輸入錯的碼",
+    "who": "charlie2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that code is wrong, used or expired",
+        "code": "link-invalid"
+      }
+    }
+  },
+  {
+    "step": "C20 新手機輸入對的碼（小寫、沒破折號也行）",
+    "who": "charlie2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "cid": "zwqMJW3cvMCVDxm8CWV4-g",
+        "options": {
+          "challenge": "4R_e7ekVBiZhyDbxNYXYSDw8SSyD1xGpICPHTdmJIeA",
+          "rp": {
+            "name": "openGym",
+            "id": "localhost"
+          },
+          "user": {
+            "id": "SkJJckJ0U0Vqd0ZyVDhIUw",
+            "name": "Charlie測試",
+            "displayName": "Charlie測試"
+          },
+          "pubKeyCredParams": [
+            {
+              "alg": -8,
+              "type": "public-key"
+            },
+            {
+              "alg": -7,
+              "type": "public-key"
+            },
+            {
+              "alg": -257,
+              "type": "public-key"
+            }
+          ],
+          "timeout": 60000,
+          "attestation": "none",
+          "excludeCredentials": [
+            {
+              "id": "GYWFllG3lzuY1vmDiwinEw",
+              "transports": [
+                "internal",
+                "hybrid"
+              ],
+              "type": "public-key"
+            }
+          ],
+          "authenticatorSelection": {
+            "residentKey": "required",
+            "userVerification": "preferred",
+            "requireResidentKey": true
+          },
+          "extensions": {
+            "credProps": true
+          },
+          "hints": []
+        },
+        "id": "JBIrBtSEjwFrT8HS",
+        "name": "Charlie測試"
+      }
+    }
+  },
+  {
+    "step": "C20b 挑戰碼對、碼錯要擋",
+    "who": "charlie2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/verify"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that code is wrong, used or expired",
+        "code": "link-invalid"
+      }
+    }
+  },
+  {
+    "step": "C21 新手機完成，直接登入",
+    "who": "charlie2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C22 用過的碼不能再用",
+    "who": "charlie3",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that code is wrong, used or expired",
+        "code": "link-invalid"
+      }
+    }
+  },
+  {
+    "step": "C23 新手機是同一個人",
+    "who": "charlie2",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C24 新手機的 Face ID 可以登入",
+    "who": "charlie2b",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C24b 現在列出兩支",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/account/passkeys"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "passkeys": [
+          {
+            "id": "GYWFllG3lzuY1vmDiwinEw",
+            "name": null,
+            "created": "2026-12-03T14:53:16.389Z",
+            "lastUsed": "2026-12-03T14:53:16.445Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          },
+          {
+            "id": "l04qZdwsE7nvCFA24MzJgA",
+            "name": "新手機",
+            "created": "2026-12-03T14:53:16.452Z",
+            "lastUsed": "2026-12-03T14:53:16.457Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": false,
+        "deleteBlocked": "last-admin"
+      }
+    }
+  },
+  {
+    "step": "C25 全家清單",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "JBIrBtSEjwFrT8HS",
+            "name": "Charlie測試",
+            "created": "2026-12-03T14:53:16.389Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "xxL7K2BN2U-WAScv",
+            "name": "爸測試",
+            "created": "2026-12-03T14:53:16.395Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 1,
+            "lastSync": 1796293299138,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "3FZ14m3zTBZEvzN5",
+            "name": "媽測試",
+            "created": "2026-12-03T14:53:16.399Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "uX0TjXpJQ-bedvp6",
+            "name": "女朋友測試",
+            "created": "2026-12-03T14:53:16.404Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "now": 1796309596460
+      }
+    }
+  },
+  {
+    "step": "C26 不是管理員看清單要擋",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    }
+  },
+  {
+    "step": "C27 看爸的帳號",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "xxL7K2BN2U-WAScv",
+          "name": "爸測試",
+          "created": "2026-12-03T14:53:16.395Z",
+          "disabled": false,
+          "admin": false,
+          "owner": false,
+          "invitedBy": null,
+          "recoveryUntil": null
+        },
+        "unit": "kg",
+        "lastSync": 1796293299138,
+        "hasPush": false,
+        "bytes": 3522,
+        "counts": {
+          "workouts": 1,
+          "bodyweight": 0,
+          "measurements": 0,
+          "routines": 3
+        },
+        "data_view": false
+      }
+    }
+  },
+  {
+    "step": "C28 看不存在的帳號",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such user"
+      }
+    }
+  },
+  {
+    "step": "C29 幫自己產生找回碼要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "you are signed in: add a passkey in Settings instead",
+        "code": "self"
+      }
+    }
+  },
+  {
+    "step": "C29b 找回碼給不存在的人",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such user"
+      }
+    }
+  },
+  {
+    "step": "C30 幫爸產生找回碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "name": "爸測試",
+        "code": "LTC3-A5S6-9MZ5",
+        "expires": 1796395996469
+      }
+    }
+  },
+  {
+    "step": "C31 產生找回碼後爸原本的登入失效",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "C32 爸的帳號顯示找回碼期限",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "xxL7K2BN2U-WAScv",
+          "name": "爸測試",
+          "created": "2026-12-03T14:53:16.395Z",
+          "disabled": false,
+          "admin": false,
+          "owner": false,
+          "invitedBy": null,
+          "recoveryUntil": 1796395996469
+        },
+        "unit": "kg",
+        "lastSync": 1796293299138,
+        "hasPush": false,
+        "bytes": 3522,
+        "counts": {
+          "workouts": 1,
+          "bodyweight": 0,
+          "measurements": 0,
+          "routines": 3
+        },
+        "data_view": false
+      }
+    }
+  },
+  {
+    "step": "C33 爸在新手機輸入找回碼",
+    "who": "dad2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "cid": "Ca4uBldfvsHh2BTpzpxAsg",
+        "options": {
+          "challenge": "gkbHMLmQqq6jntpybI5WhUijOk_bEfOj3ilO-TQ6Tx8",
+          "rp": {
+            "name": "openGym",
+            "id": "localhost"
+          },
+          "user": {
+            "id": "eHhMN0syQk4yVS1XQVNjdg",
+            "name": "爸測試",
+            "displayName": "爸測試"
+          },
+          "pubKeyCredParams": [
+            {
+              "alg": -8,
+              "type": "public-key"
+            },
+            {
+              "alg": -7,
+              "type": "public-key"
+            },
+            {
+              "alg": -257,
+              "type": "public-key"
+            }
+          ],
+          "timeout": 60000,
+          "attestation": "none",
+          "excludeCredentials": [
+            {
+              "id": "axRBwizunoWvugpnfj6VAQ",
+              "transports": [
+                "internal",
+                "hybrid"
+              ],
+              "type": "public-key"
+            }
+          ],
+          "authenticatorSelection": {
+            "residentKey": "required",
+            "userVerification": "preferred",
+            "requireResidentKey": true
+          },
+          "extensions": {
+            "credProps": true
+          },
+          "hints": []
+        },
+        "id": "xxL7K2BN2U-WAScv",
+        "name": "爸測試",
+        "recovery": true
+      }
+    }
+  },
+  {
+    "step": "C34 爸用找回碼登入",
+    "who": "dad2",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "xxL7K2BN2U-WAScv",
+          "name": "爸測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "C35 停用爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/disable"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "xxL7K2BN2U-WAScv",
+        "disabled": true
+      }
+    }
+  },
+  {
+    "step": "C36 停用後爸不能登入",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "this account has been disabled",
+        "code": "disabled"
+      }
+    }
+  },
+  {
+    "step": "C37 停用後爸的登入失效",
+    "who": "dad2",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "C37b 停用的人不能產生找回碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "enable the account first",
+        "code": "disabled"
+      }
+    }
+  },
+  {
+    "step": "C38 不能停用管理員",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/disable"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "cannot disable an admin"
+      }
+    }
+  },
+  {
+    "step": "C39 恢復爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/disable"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "xxL7K2BN2U-WAScv",
+        "disabled": false
+      }
+    }
+  },
+  {
+    "step": "C39b 恢復後爸可以登入",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "xxL7K2BN2U-WAScv",
+          "name": "爸測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "C40 不是管理員不能指定管理員",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    }
+  },
+  {
+    "step": "C41 指定媽當管理員",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "3FZ14m3zTBZEvzN5",
+        "admin": true
+      }
+    }
+  },
+  {
+    "step": "C42 擁有者不能改自己",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "the owner stays an admin"
+      }
+    }
+  },
+  {
+    "step": "C43 格式錯",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "admin must be true or false"
+      }
+    }
+  },
+  {
+    "step": "C44 不是擁有者的管理員不能指定管理員",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "only the owner can do this"
+      }
+    }
+  },
+  {
+    "step": "C45 不能幫擁有者產生找回碼",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "the owner recovers with the server command (recover.js)",
+        "code": "owner"
+      }
+    }
+  },
+  {
+    "step": "C46 擁有者不能交給不是管理員的人",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/owner"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "make them an admin first"
+      }
+    }
+  },
+  {
+    "step": "C46b 交給自己",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/owner"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "you already are the owner"
+      }
+    }
+  },
+  {
+    "step": "C47 擁有者交給媽",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/owner"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "3FZ14m3zTBZEvzN5"
+      }
+    }
+  },
+  {
+    "step": "C48 Charlie 還是管理員、不是擁有者",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C49 媽是擁有者",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "3FZ14m3zTBZEvzN5",
+          "name": "媽測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C49b 管理員不能幫另一個管理員產生找回碼（只有擁有者可以）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "the owner recovers with the server command (recover.js)",
+        "code": "owner"
+      }
+    }
+  },
+  {
+    "step": "C49c 擁有者可以幫管理員產生找回碼",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/recovery"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "name": "Charlie測試",
+        "code": "QSLS-KGUC-G5PA",
+        "expires": 1796395996498
+      }
+    }
+  },
+  {
+    "step": "C49d Charlie 重新登入",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "JBIrBtSEjwFrT8HS",
+          "name": "Charlie測試",
+          "admin": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C50 不能刪自己",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/delete"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "you cannot delete your own account"
+      }
+    }
+  },
+  {
+    "step": "C51 不能刪擁有者",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/delete"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "the owner cannot be deleted; hand the role to another admin first"
+      }
+    }
+  },
+  {
+    "step": "C52 刪掉爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/delete"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "xxL7K2BN2U-WAScv"
+      }
+    }
+  },
+  {
+    "step": "C53 刪掉後爸的 Face ID 不能登入",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "unknown passkey, create a profile first",
+        "code": "unknown-credential"
+      }
+    }
+  },
+  {
+    "step": "C53b 刪掉後清單剩三人",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "JBIrBtSEjwFrT8HS",
+            "name": "Charlie測試",
+            "created": "2026-12-03T14:53:16.389Z",
+            "disabled": false,
+            "admin": true,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "3FZ14m3zTBZEvzN5",
+            "name": "媽測試",
+            "created": "2026-12-03T14:53:16.399Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "uX0TjXpJQ-bedvp6",
+            "name": "女朋友測試",
+            "created": "2026-12-03T14:53:16.404Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "now": 1796309596509
+      }
+    }
+  },
+  {
+    "step": "C53c 看已刪的帳號",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such user"
+      }
+    }
+  },
+  {
+    "step": "C54 名字打錯要擋",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/delete"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "type the account name to confirm",
+        "code": "confirm-name"
+      }
+    }
+  },
+  {
+    "step": "C55 沒確認身分要擋",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/delete"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "confirm with your passkey first",
+        "code": "passkey-required"
+      }
+    }
+  },
+  {
+    "step": "C56 刪除自己的帳號（登入 cookie 一起清掉）",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/delete"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "cookieCleared": true
+      }
+    }
+  },
+  {
+    "step": "C57 刪掉後不能登入",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "unknown passkey, create a profile first",
+        "code": "unknown-credential"
+      }
+    }
+  },
+  {
+    "step": "C59 所有裝置登出後換機碼失效",
+    "who": "mom3",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that code is wrong, used or expired",
+        "code": "link-invalid"
+      }
+    }
+  },
+  {
+    "step": "C59b 媽重新登入",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/verify"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "3FZ14m3zTBZEvzN5",
+          "name": "媽測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "C60 擁有者拿掉 Charlie 的管理員",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/role"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "JBIrBtSEjwFrT8HS",
+        "admin": false
+      }
+    }
+  },
+  {
+    "step": "C60b 現在媽是唯一管理員：列出 Face ID 時提醒不能刪帳號",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/account/passkeys"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "passkeys": [
+          {
+            "id": "F1xv5NxnI2rizVcL3rILow",
+            "name": null,
+            "created": "2026-12-03T14:53:16.399Z",
+            "lastUsed": "2026-12-03T14:53:16.526Z",
+            "transports": [
+              "internal",
+              "hybrid"
+            ]
+          }
+        ],
+        "password": false,
+        "lastWayIn": true,
+        "deleteBlocked": "last-admin"
+      }
+    }
+  },
+  {
+    "step": "C61 唯一管理員還有別人時不能刪自己",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/account/delete"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "the last admin cannot leave while other profiles remain",
+        "code": "last-admin"
+      }
+    }
+  },
+  {
+    "step": "C62 第 21 次輸錯（開始暫停）",
+    "who": "x",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that code is wrong, used or expired",
+        "code": "link-invalid"
+      }
+    }
+  },
+  {
+    "step": "C63 暫停中再輸入",
+    "who": "x",
+    "req": {
+      "method": "POST",
+      "path": "/api/device-link/options"
+    },
+    "res": {
+      "status": 429,
+      "body": {
+        "error": "too many attempts, try again later",
+        "code": "locked",
+        "retryAfter": 30
+      }
+    }
+  }
+]

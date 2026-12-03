@@ -92,3 +92,52 @@ export const PULL_NOTE_MS = 10 * 60 * 1000;
 export async function notePull(db, uid, now) {
   await db.prepare('UPDATE docs SET pulled = ? WHERE user_id = ? AND (pulled IS NULL OR pulled <= ?)').bind(now, uid, now - PULL_NOTE_MS).run();
 }
+
+// ---------- 第 3 段：管理員看的數字（不整份讀，B02 邊界：直接數列） ----------
+const recordsIn = text => { try { const v = JSON.parse(text); return Array.isArray(v) ? v.filter(x => x && typeof x === 'object' && !Array.isArray(x)).length : 0; } catch { return 0; } };
+const tsOf = text => { try { return Number(JSON.parse(text)) || 0; } catch { return 0; } };
+const utf8 = s => new TextEncoder().encode(s).length;
+
+/** 全家清單用：每人練了幾次、最近同步（原版 records(S.workouts).length、lastSyncOf） */
+export async function usersWithStats(db) {
+  const { results } = await db.prepare(
+    `SELECT u.*, d.pulled,
+       (SELECT COUNT(*) FROM doc_rows r WHERE r.user_id = u.id AND r.p = 'workouts' AND r.gone = 0) AS nw,
+       (SELECT data FROM doc_rows r WHERE r.user_id = u.id AND r.p = '$' AND r.k = 'workouts' AND r.gone = 0) AS wtop,
+       (SELECT data FROM doc_rows r WHERE r.user_id = u.id AND r.p = '$' AND r.k = '_ts' AND r.gone = 0) AS ts
+     FROM users u LEFT JOIN docs d ON d.user_id = u.id ORDER BY u.rowid`).all();
+  return results.map(r => ({ row: r, workouts: r.wtop != null ? recordsIn(r.wtop) : r.nw, lastSync: Math.max(r.ts ? tsOf(r.ts) : 0, r.pulled || 0) || null }));
+}
+
+/**
+ * 單人頁用（原版 GET /api/admin/user）：單位、最近同步、資料大小、四種紀錄的筆數。
+ * 資料大小照「拼回整份文字」的位元組數算，但不真的拼：每列的大小加上逗號、括號、欄位名（B02-R4 的拼法）
+ */
+export async function docStats(db, uid) {
+  const LISTS = ['workouts', 'bodyweight', 'measurements', 'routines'];
+  const [d, lists, top, orders, picks] = await db.batch([
+    db.prepare('SELECT keys, pulled FROM docs WHERE user_id = ?').bind(uid),
+    db.prepare("SELECT p, COUNT(*) AS n, SUM(LENGTH(CAST(data AS BLOB))) AS b FROM doc_rows WHERE user_id = ? AND gone = 0 AND p NOT IN ('$', '#') GROUP BY p").bind(uid),
+    db.prepare("SELECT SUM(LENGTH(CAST(data AS BLOB))) AS b FROM doc_rows WHERE user_id = ? AND gone = 0 AND p = '$'").bind(uid),
+    db.prepare("SELECT k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p = '#'").bind(uid),
+    db.prepare(`SELECT k, data FROM doc_rows WHERE user_id = ? AND gone = 0 AND p = '$' AND k IN ('unit', '_ts', ${LISTS.map(x => `'${x}'`).join(', ')})`).bind(uid),
+  ]);
+  const meta = d.results[0];
+  const byList = Object.fromEntries(lists.results.map(r => [r.p, r]));
+  const topOf = Object.fromEntries(picks.results.map(r => [r.k, r.data]));
+  const counts = Object.fromEntries(LISTS.map(x => [x, topOf[x] != null ? recordsIn(topOf[x]) : (byList[x]?.n || 0)]));
+  let unit = 'kg';
+  try { const u = topOf.unit != null ? JSON.parse(topOf.unit) : null; if (u) unit = u; } catch {}
+  let bytes = 0;
+  if (meta) {
+    const keys = JSON.parse(meta.keys || '[]');
+    bytes = 2 + Math.max(0, keys.length - 1) + (top.results[0]?.b || 0);
+    for (const k of keys) bytes += utf8(JSON.stringify(k)) + 1;
+    for (const { k } of orders.results) {
+      const l = byList[k];
+      bytes += 2 + (l ? l.b + l.n - 1 : 0);
+    }
+  }
+  const lastSync = Math.max(topOf._ts != null ? tsOf(topOf._ts) : 0, meta?.pulled || 0) || null;
+  return { unit, lastSync, bytes, counts };
+}

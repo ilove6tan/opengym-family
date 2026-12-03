@@ -45,9 +45,32 @@ export async function publicUser(db, u) {
   return { id: u.id, name: u.name, admin: isAdmin(u), ...(await isOwner(db, u) ? { owner: true } : {}) };
 }
 
-// 登出所有裝置：版本號加 1，所有舊 cookie 立刻失效
-// 只改 sv 那一格，不把整包舊資料寫回去（同時有別的請求在改這個人的其他欄位也不會被蓋掉）
-export async function bumpSessionVersion(db, u) {
-  await db.prepare("UPDATE users SET data = json_set(data, '$.sv', COALESCE(json_extract(data, '$.sv'), 0) + 1) WHERE id = ?")
-    .bind(u.id).run();
+
+// ---------- 第 3 段：管理員管帳號 ----------
+/** 全部帳號，照註冊順序（原版 db.users 的順序） */
+export async function listUsers(db) {
+  const { results } = await db.prepare('SELECT * FROM users ORDER BY rowid').all();
+  return results.map(rowToUser);
 }
+/** 原版 lastAdminLeaving：還有別人時，唯一的管理員不能離開 */
+export async function lastAdminLeaving(db, u) {
+  if (!isAdmin(u)) return false;
+  const r = await db.prepare('SELECT COUNT(*) AS n, SUM(admin) AS a FROM users').first();
+  return r.n > 1 && r.a <= 1;
+}
+/** 改一個拉出來的欄位（admin、owner、disabled） */
+export const setFlagStmt = (db, uid, col, on) => {
+  if (!['admin', 'owner', 'disabled'].includes(col)) throw new Error('bad column');
+  return db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(on ? 1 : 0, uid);
+};
+/** 原版 removeAccount：帳號、Face ID、換機碼、每人資料一批刪掉；用掉的邀請碼留著（原版也留） */
+export const removeAccountStmts = (db, uid) => [
+  db.prepare('DELETE FROM passkeys WHERE user_id = ?').bind(uid),
+  db.prepare('DELETE FROM device_links WHERE user_id = ?').bind(uid),
+  db.prepare('DELETE FROM doc_rows WHERE user_id = ?').bind(uid),
+  db.prepare('DELETE FROM docs WHERE user_id = ?').bind(uid),
+  db.prepare('DELETE FROM users WHERE id = ?').bind(uid),
+];
+/** 登出所有裝置：版本號加 1，所有舊 cookie 立刻失效。只改 sv 那一格，不把整包舊資料寫回去（同時有別的請求在改這個人的其他欄位也不會被蓋掉） */
+export const bumpSessionStmt = (db, uid) =>
+  db.prepare("UPDATE users SET data = json_set(data, '$.sv', COALESCE(json_extract(data, '$.sv'), 0) + 1) WHERE id = ?").bind(uid);

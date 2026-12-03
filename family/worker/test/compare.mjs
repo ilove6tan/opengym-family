@@ -10,6 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { FakePasskey } from './fake-passkey.mjs';
 import zlib from 'node:zlib';
+import { scenarioC } from '../../baseline/scenario-c.mjs';
 import { docToRows, diffRows } from '../../shared/sync-rows.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -18,7 +19,7 @@ const REC = path.resolve(WORKER, '../baseline/recordings');
 const PORT = 8797;
 const BASE = `http://localhost:${PORT}`;
 const RP = { rpId: 'localhost', origin: BASE };
-const PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-'));
+let PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-'));
 const SECRET = crypto.randomBytes(32).toString('hex');
 const wrangler = path.join(WORKER, 'node_modules/.bin/wrangler');
 
@@ -277,6 +278,79 @@ try {
   check('A1 不存在的動作圖片回網頁（前端當載入失敗，刻意跟原版不同）', /text\/html/.test(noImg.headers.get('content-type') || ''), `${noImg.status} ${noImg.headers.get('content-type')}`);
   const spa = await fetch(BASE + '/settings/whatever');
   check('網頁內的路徑都回首頁', spa.status === 200);
+} finally {
+  await stopDev();
+  fs.rmSync(PERSIST, { recursive: true, force: true });
+}
+
+// ---------- 第 3 段：Face ID 管理、刪帳號、換新手機、管理員（全新資料庫，跟對照組 phase-c 同一份劇本） ----------
+// 每次都會變的值：挑戰碼、碼的期限、最近使用和同步時間
+const VOLATILE_C = new Set([...VOLATILE, 'cid', 'challenge', 'expires', 'lastUsed', 'lastSync', 'recoveryUntil', 'now']);
+function diffC(a, b, at = '') {
+  if (Array.isArray(a) || Array.isArray(b)) {
+    if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return [`${at} 陣列長度不同`];
+    return a.flatMap((x, i) => diffC(x, b[i], `${at}[${i}]`));
+  }
+  if (a && b && typeof a === 'object' && typeof b === 'object') {
+    return [...new Set([...Object.keys(a), ...Object.keys(b)])].flatMap(k => {
+      if (!(k in a)) return [`${at}.${k} 原版沒有`];
+      if (!(k in b)) return [`${at}.${k} 改寫版沒有`];
+      if (VOLATILE_C.has(k)) return (a[k] === null) === (b[k] === null) && typeof a[k] === typeof b[k] ? [] : [`${at}.${k} 型別不同 原版 ${JSON.stringify(a[k])}，改寫版 ${JSON.stringify(b[k])}`];
+      return diffC(a[k], b[k], `${at}.${k}`);
+    });
+  }
+  return a === b ? [] : [`${at} 原版 ${JSON.stringify(a)}，改寫版 ${JSON.stringify(b)}`];
+}
+PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-c-'));
+execFileSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--env', 'localtest', '--local', '--persist-to', PERSIST], { cwd: WORKER, stdio: 'ignore' });
+try {
+  await startDev(0);
+  const recC = JSON.parse(fs.readFileSync(path.join(REC, 'phase-c.json'), 'utf8'));
+  const fixture = JSON.parse(fs.readFileSync(path.resolve(REC, '../fixtures/charlie_after_first_workout.json'), 'utf8'));
+  const empty = { keys: [], rows: new Map() };
+  const pushState = (raw, who, state) => raw(who, 'PUT', '/api/data', { baseRev: 0, stamped: true, ...diffRows(empty, docToRows(state)) });
+  const mine = await scenarioC({ base: BASE, rp: RP, pushState, state: fixture.state });
+  const byStep = Object.fromEntries(mine.map(x => [x.step, x]));
+  for (const b of recC) {
+    const g = byStep[b.step];
+    if (!g) { check(`對照組 ${b.step}`, false, '改寫版沒跑到這一步'); continue; }
+    const d = [...(b.res.status === g.res.status ? [] : [`狀態碼 原版 ${b.res.status}，改寫版 ${g.res.status}`]), ...diffC(b.res.body, g.res.body)];
+    check(`對照組 ${b.step}`, d.length === 0, d.join('；'));
+  }
+  // A5 刪帳號：刪掉的人每張表都沒資料，其他人一筆不少
+  const count = q => JSON.parse(sql(q))[0].results[0].n;
+  const left = count("SELECT (SELECT COUNT(*) FROM users WHERE name IN ('爸測試','女朋友測試')) + (SELECT COUNT(*) FROM passkeys WHERE user_id NOT IN (SELECT id FROM users)) + (SELECT COUNT(*) FROM docs WHERE user_id NOT IN (SELECT id FROM users)) + (SELECT COUNT(*) FROM doc_rows WHERE user_id NOT IN (SELECT id FROM users)) + (SELECT COUNT(*) FROM device_links WHERE user_id NOT IN (SELECT id FROM users)) AS n");
+  check('第3段A5 刪掉的帳號在每張表都沒資料', left === 0, `剩 ${left} 筆`);
+  const stay = count("SELECT COUNT(*) AS n FROM users WHERE name IN ('Charlie測試','媽測試')") + count('SELECT COUNT(*) AS n FROM passkeys WHERE user_id IN (SELECT id FROM users)');
+  check('第3段A5 其他人的帳號和 Face ID 還在', stay === 2 + 3, `帳號＋Face ID 共 ${stay}（應該 2 人、Charlie 2 支、媽 1 支）`);
+} finally {
+  await stopDev();
+  fs.rmSync(PERSIST, { recursive: true, force: true });
+}
+// ---------- 第 3 段 A6：兩支伺服器指令（全新、邀請制的資料庫） ----------
+PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-cli-'));
+execFileSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--env', 'localtest', '--local', '--persist-to', PERSIST], { cwd: WORKER, stdio: 'ignore' });
+try {
+  await startDev(1);
+  const cli = (script, ...args) => {
+    try { return { ok: true, out: execFileSync('node', [path.join(WORKER, 'scripts', script), ...args, '--local', '--env', 'localtest', '--persist-to', PERSIST], { cwd: WORKER, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }) }; }
+    catch (e) { return { ok: false, out: String(e.stdout) + String(e.stderr) }; }
+  };
+  const inv = cli('first-invite.mjs');
+  const invCode = inv.out.match(/\b[0-9A-F]{16}\b/)?.[0];
+  check('第3段A6 第一張邀請碼指令產生一張碼', inv.ok && !!invCode, inv.out.trim());
+  const reg = await registerFace('owner', '擁有者測試', invCode);
+  check('第3段A6 用這張碼註冊，第一個人是管理員兼擁有者', reg.status === 200 && reg.body.user.admin === true && reg.body.user.owner === true, JSON.stringify(reg.body));
+  check('第3段A6 已經有人註冊就不再發', !cli('first-invite.mjs').ok);
+  check('第3段A6 找回指令：找不到名字要擋', !cli('recover.mjs', '沒有這個人').ok);
+  const rec = cli('recover.mjs', '擁有者測試');
+  const recCode = rec.out.match(/[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/)?.[0];
+  check('第3段A6 找回指令產生找回碼', rec.ok && !!recCode, rec.out.trim());
+  check('第3段A6 產生後原本的登入失效', (await call('owner', 'GET', '/api/me')).status === 401);
+  const o = await call('owner2', 'POST', '/api/device-link/options', { code: recCode });
+  keys.owner2 = new FakePasskey(RP);
+  const v = await call('owner2', 'POST', '/api/device-link/verify', { code: recCode, cid: o.body?.cid, credential: o.body?.options && keys.owner2.register(o.body.options) });
+  check('第3段A6 用找回碼在新手機登入成擁有者', o.body?.recovery === true && v.status === 200 && v.body.user.owner === true, JSON.stringify(v.body));
 } finally {
   await stopDev();
   fs.rmSync(PERSIST, { recursive: true, force: true });

@@ -8,7 +8,8 @@ import {
 import { json, readBody, text } from '../http.js';
 import { sessionOf, readSession, makeSession, sessionCookie, clearCookie } from '../session.js';
 import { putChallenge, takeChallenge } from '../store/challenges.js';
-import { getUser, countUsers, publicUser, bumpSessionVersion, dataOf } from '../store/users.js';
+import { getUser, countUsers, publicUser, bumpSessionStmt, dataOf } from '../store/users.js';
+import { dropLinksStmt } from '../store/device-links.js';
 import { getCred, credInsert, touchCred, transportsOf } from '../store/passkeys.js';
 import { validInvite, burnInviteStmt } from '../store/invites.js';
 import { verifyError, isMisconfigured } from '../verify-error.js';
@@ -149,12 +150,12 @@ export const authRoutes = {
   // 原版 2790
   'POST /api/logout': async ({ cfg }) => json(200, { ok: true }, { 'Set-Cookie': clearCookie(cfg) }),
 
-  // 原版 2802。原版同時清掉配對碼、換手機連結、個人金鑰、推播訂閱；那些表在第 3、5、6 段才有，
-  // 做那幾段時要回來這裡補上（已記在改動單和現況已知問題）
+  // 原版 2802。原版同時清掉配對碼、換機碼、個人金鑰、推播訂閱；換機碼第 3 段補上，
+  // 個人金鑰、推播訂閱在第 5、6 段才有，做那幾段時要回來這裡補（現況已知問題）
   'POST /api/logout/all': async (ctx) => {
     const user = await readSession(ctx);
     if (!user) return json(401, { error: 'not signed in' });
-    await bumpSessionVersion(ctx.db, user);
+    await ctx.db.batch([bumpSessionStmt(ctx.db, user.id), dropLinksStmt(ctx.db, user.id)]);
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie(ctx.cfg) });
   },
 };

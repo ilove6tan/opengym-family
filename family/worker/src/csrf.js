@@ -3,9 +3,11 @@
 import { cookieToken, sessionUser } from './session.js';
 
 const CSRF_EXEMPT = new Set([]);
+// 原版 PASSKEY_ROUTES＋SIGN_IN_ROUTES：請求內容本身就是憑證（Face ID、換機碼），不看 Bearer
 const PASSKEY_ROUTES = new Set([
   'POST /api/register/options', 'POST /api/register/verify',
-  'POST /api/login/options', 'POST /api/login/verify'
+  'POST /api/login/options', 'POST /api/login/verify',
+  'POST /api/device-link/options', 'POST /api/device-link/verify'
 ]);
 const originsMatch = (a, b) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '');
 
