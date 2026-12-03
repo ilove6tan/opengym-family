@@ -355,6 +355,22 @@ try {
   await stopDev();
   fs.rmSync(PERSIST, { recursive: true, force: true });
 }
+// ---------- 第 3 段：同時輸錯（輸錯次數不能被互相蓋掉） ----------
+// 其他「檢查完、寫入前」的空檔本機同時送撞不到，改在 test/races.mjs 用插隊的方式每次都撞到
+// 抓不到什麼：Cloudflare 上真的多台機器同時跑
+PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-race-'));
+execFileSync(wrangler, ['d1', 'migrations', 'apply', 'DB', '--env', 'localtest', '--local', '--persist-to', PERSIST], { cwd: WORKER, stdio: 'ignore' });
+try {
+  await startDev(0);
+  // 同一個地址同時輸錯 25 次：第 26 次要被暫停（原版前 20 次不算）
+  const wrong = { 'cf-connecting-ip': '10.9.9.9' };
+  await Promise.all(Array.from({ length: 25 }, () => call('x', 'POST', '/api/device-link/options', { code: 'AAAA-BBBB-CCCC' }, wrong)));
+  const after = await call('x', 'POST', '/api/device-link/options', { code: 'AAAA-BBBB-CCCC' }, wrong);
+  check('第3段同時 同時輸錯 25 次，下一次被暫停', after.status === 429, `狀態碼 ${after.status}`);
+} finally {
+  await stopDev();
+  fs.rmSync(PERSIST, { recursive: true, force: true });
+}
 const bad = results.filter(r => !r.ok);
 console.log(`\n共 ${results.length} 項，通過 ${results.length - bad.length}，失敗 ${bad.length}`);
 process.exit(bad.length ? 1 : 0);

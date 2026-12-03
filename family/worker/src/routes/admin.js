@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import { json, readBody, text } from '../http.js';
 import { readSession } from '../session.js';
-import { isAdmin, isOwner, ownerId, namesOf, getUser, listUsers, setFlagStmt, removeAccountStmts, bumpSessionStmt } from '../store/users.js';
+import { isAdmin, isOwner, ownerId, namesOf, getUser, listUsers, setFlagStmt, removeAccountStmts, notLastAdmin } from '../store/users.js';
 import { usersWithStats, docStats } from '../store/docs.js';
 import { recoveryUntil, createLinkStmts, dropLinksStmt, RECOVERY_TTL_MS } from '../store/device-links.js';
 import { listInvites, findInvite, insertInvite, deleteUnusedInvite } from '../store/invites.js';
@@ -19,11 +19,15 @@ async function requireOwner(ctx) {
   return a;
 }
 // 原版 issueRecovery（1952）：找回碼 1 天；產生時這個人所有裝置登出、舊的換機碼作廢
-async function issueRecovery(ctx, target, by) {
+// 寫入條件：還沒被停用；不是擁有者發的就要對方還不是管理員（中間被升成管理員就不發）
+// 回傳 null＝條件不符、沒寫
+async function issueRecovery(ctx, target, by, byOwner) {
   const { db } = ctx;
-  const made = createLinkStmts(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' });
-  await db.batch([bumpSessionStmt(db, target.id), ...made.stmts]);
-  return made;
+  const when = { sql: `EXISTS (SELECT 1 FROM users WHERE id = ? AND disabled = 0${byOwner ? '' : ' AND admin = 0'})`, binds: [target.id] };
+  const made = createLinkStmts(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' }, when);
+  const bump = db.prepare(`UPDATE users SET data = json_set(data, '$.sv', COALESCE(json_extract(data, '$.sv'), 0) + 1) WHERE id = ? AND ${when.sql}`).bind(target.id, ...when.binds);
+  const res = await db.batch([bump, ...made.stmts]);
+  return res.at(-1).meta.changes === 1 ? made : null;
 }
 const bodyUser = async (ctx) => {
   const body = await readBody(ctx.req);
@@ -73,10 +77,12 @@ export const adminRoutes = {
     if (!u) return noSuchUser();
     if (u.id === a.user.id) return json(400, { error: 'you are signed in: add a passkey in Settings instead', code: 'self' });
     if (await isOwner(ctx.db, u)) return json(403, { error: 'the owner recovers with the server command (recover.js)', code: 'owner' });
-    if (isAdmin(u) && !await isOwner(ctx.db, a.user)) return json(403, { error: 'only the owner can make a recovery code for an admin' });
+    const byOwner = await isOwner(ctx.db, a.user);
+    if (isAdmin(u) && !byOwner) return json(403, { error: 'only the owner can make a recovery code for an admin' });
     if (u.disabled) return json(400, { error: 'enable the account first', code: 'disabled' });
-    const { code, link } = await issueRecovery(ctx, u, a.user);
-    return json(200, { ok: true, name: u.name, code, expires: link.exp });
+    const made = await issueRecovery(ctx, u, a.user, byOwner);
+    if (!made) return json(409, { error: 'the account changed, reload and try again', code: 'changed' });
+    return json(200, { ok: true, name: u.name, code: made.code, expires: made.link.exp });
   },
 
   // 原版 3494：停用／恢復；停用時還沒用的換機碼作廢（登入檢查本來就擋停用的人）
@@ -103,7 +109,9 @@ export const adminRoutes = {
     if (isAdmin(u) && (await listUsers(ctx.db)).filter(isAdmin).length <= 1) return json(400, { error: 'cannot delete the last admin' });
     if (await isOwner(ctx.db, u)) return json(400, { error: 'the owner cannot be deleted; hand the role to another admin first' });
     if (isAdmin(u) && !await isOwner(ctx.db, a.user)) return json(403, { error: 'only the owner can delete an admin' });
-    await ctx.db.batch(removeAccountStmts(ctx.db, u.id));
+    // 「刪了還有管理員」寫進同一批，跟同時拿掉別人管理員的請求不會打架
+    const res = await ctx.db.batch(removeAccountStmts(ctx.db, u.id, notLastAdmin(u.id)));
+    if (res.at(-1).meta.changes !== 1) return (await getUser(ctx.db, u.id)) ? json(400, { error: 'cannot delete the last admin' }) : noSuchUser();
     return json(200, { ok: true, id: u.id });
   },
 
@@ -115,7 +123,14 @@ export const adminRoutes = {
     if (u.id === o.user.id) return json(400, { error: 'the owner stays an admin' });
     if (typeof body.admin !== 'boolean') return json(400, { error: 'admin must be true or false' });
     if (body.admin && u.disabled) return json(400, { error: 'enable the account first' });
-    await ctx.db.batch(body.admin ? [setFlagStmt(ctx.db, u.id, 'admin', true)] : [setFlagStmt(ctx.db, u.id, 'admin', false), setFlagStmt(ctx.db, u.id, 'owner', false)]);
+    // 拿掉管理員時，條件「別人還有管理員」寫進同一句（擁有者同時在另一個分頁刪自己也不會變成沒有管理員）
+    if (body.admin) await setFlagStmt(ctx.db, u.id, 'admin', true).run();
+    else {
+      const res = await ctx.db.batch([
+        ctx.db.prepare('UPDATE users SET admin = 0, owner = 0 WHERE id = ?1 AND (SELECT COUNT(*) FROM users WHERE admin = 1 AND id <> ?1) > 0').bind(u.id),
+      ]);
+      if (res[0].meta.changes !== 1 && (await getUser(ctx.db, u.id))?.admin) return json(400, { error: 'cannot remove the last admin' });
+    }
     return json(200, { ok: true, id: u.id, admin: body.admin });
   },
 

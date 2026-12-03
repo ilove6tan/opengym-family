@@ -37,15 +37,21 @@ export async function pausedFor(db, kind, addr, now = Date.now()) {
 }
 
 /** 原版 ADDR_FAILS.fail：記一次輸錯；超過 20 次開始暫停，每多錯一次加倍 */
+// 讀舊值、算新值、寫回在同一句（兩個輸錯同時進來不會互相蓋掉次數）。SET 右邊用的都是舊值
+// 暫停秒數：第 21 次 30 秒，之後每次加倍（30000 << 次數），最多 15 分鐘
 export async function strike(db, kind, addr, now = Date.now()) {
-  const k = kind + '|' + addr;
-  const prev = await db.prepare('SELECT n, start, until FROM strikes WHERE k = ?').bind(k).first();
-  const fresh = prev && now - Math.max(prev.start, prev.until) <= BACKOFF.forgetMs;
-  const n = (fresh ? prev.n : 0) + 1;
-  let until = fresh ? prev.until : 0;
-  if (n > BACKOFF.free) until = now + Math.min(BACKOFF.maxMs, BACKOFF.baseMs * 2 ** Math.min(30, n - BACKOFF.free - 1));
-  await db.prepare('INSERT INTO strikes (k, n, start, until) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(k) DO UPDATE SET n = ?2, start = ?3, until = ?4')
-    .bind(k, n, now, until).run();
+  const fresh = '(?2 - MAX(start, until) <= ?3)';
+  const n1 = `(CASE WHEN ${fresh} THEN n + 1 ELSE 1 END)`;
+  await db.batch([
+    db.prepare('DELETE FROM strikes WHERE MAX(start, until) < ?').bind(now - BACKOFF.forgetMs),
+    db.prepare(
+      `INSERT INTO strikes (k, n, start, until) VALUES (?1, 1, ?2, 0)
+       ON CONFLICT(k) DO UPDATE SET
+         until = CASE WHEN ${n1} > ?4 THEN ?2 + MIN(?6, ?5 << MIN(30, ${n1} - ?4 - 1))
+                      WHEN ${fresh} THEN until ELSE 0 END,
+         n = ${n1},
+         start = ?2`).bind(kind + '|' + addr, now, BACKOFF.forgetMs, BACKOFF.free, BACKOFF.baseMs, BACKOFF.maxMs),
+  ]);
 }
 
 export const tooMany = secs => json(429, { error: 'too many attempts, try again later', code: 'locked', retryAfter: secs }, { 'Retry-After': String(secs) });

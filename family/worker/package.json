@@ -5,7 +5,7 @@
   "scripts": {
     "build:assets": "node scripts/build-assets.mjs",
     "dev": "wrangler dev --env localtest --port 8787",
-    "test": "node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node test/compare.mjs",
+    "test": "node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node --no-warnings test/races.mjs && node test/compare.mjs",
     "test:deep": "node test/equiv.mjs 3000 777 && node test/two-phones.mjs 1000 99",
     "bench": "node test/bench-cpu.mjs"
   },

@@ -28,10 +28,10 @@ export async function namesOf(db, ids) {
   return Object.fromEntries(results.map(r => [r.id, r.name]));
 }
 
-// 原版 ownerId()：標了 owner 的管理員；沒有就最早的管理員（原版還有 ADMIN_UIDS，這裡不用）
+// 原版 ownerId()：標了 owner 的管理員；沒有就最早註冊的管理員（原版陣列順序＝這裡的 rowid；原版還有 ADMIN_UIDS，這裡不用）
 export async function ownerId(db) {
   const r = await db.prepare(
-    'SELECT id FROM users WHERE admin = 1 ORDER BY owner DESC, created ASC, rowid ASC LIMIT 1'
+    'SELECT id FROM users WHERE admin = 1 ORDER BY owner DESC, rowid ASC LIMIT 1'
   ).first();
   return r ? r.id : null;
 }
@@ -63,14 +63,33 @@ export const setFlagStmt = (db, uid, col, on) => {
   if (!['admin', 'owner', 'disabled'].includes(col)) throw new Error('bad column');
   return db.prepare(`UPDATE users SET ${col} = ? WHERE id = ?`).bind(on ? 1 : 0, uid);
 };
-/** 原版 removeAccount：帳號、Face ID、換機碼、每人資料一批刪掉；用掉的邀請碼留著（原版也留） */
-export const removeAccountStmts = (db, uid) => [
-  db.prepare('DELETE FROM passkeys WHERE user_id = ?').bind(uid),
-  db.prepare('DELETE FROM device_links WHERE user_id = ?').bind(uid),
-  db.prepare('DELETE FROM doc_rows WHERE user_id = ?').bind(uid),
-  db.prepare('DELETE FROM docs WHERE user_id = ?').bind(uid),
-  db.prepare('DELETE FROM users WHERE id = ?').bind(uid),
-];
+/** 寫入條件：這個人還在、沒被停用、登入版本還是 sv（中間有人按「所有裝置登出」、停用、發找回碼就不寫）
+ *  回傳 { sql, binds }，放進 INSERT／DELETE 的 WHERE，檢查和寫入在同一句，不會被別的請求插隊 */
+export const stillLive = (uid, sv) => ({
+  sql: "EXISTS (SELECT 1 FROM users WHERE id = ? AND disabled = 0 AND COALESCE(json_extract(data, '$.sv'), 0) = ?)",
+  binds: [uid, sv],
+});
+/** 寫入條件：刪掉 uid 之後還有管理員（原版 lastAdminLeaving 的反面：不是管理員、或還有別的管理員、或只剩他一個人） */
+export const notLastAdmin = uid => ({
+  sql: `(NOT EXISTS (SELECT 1 FROM users WHERE id = ? AND admin = 1)
+        OR (SELECT COUNT(*) FROM users WHERE admin = 1 AND id <> ?) > 0
+        OR (SELECT COUNT(*) FROM users WHERE id <> ?) = 0)`,
+  binds: [uid, uid, uid],
+});
+/** 原版 removeAccount：帳號、Face ID、換機碼、每人資料一批刪掉；用掉的邀請碼留著（原版也留）
+ *  when：每一句都加的條件（例如「不是最後一個管理員」）；條件在同一批裡判斷，兩個人同時刪也不會刪光管理員
+ *  最後一句刪 users，看它的 changes 就知道有沒有刪成 */
+export const removeAccountStmts = (db, uid, when = null) => {
+  const w = when ? ` AND ${when.sql}` : '';
+  const b = when ? when.binds : [];
+  return [
+    db.prepare(`DELETE FROM passkeys WHERE user_id = ?${w}`).bind(uid, ...b),
+    db.prepare(`DELETE FROM device_links WHERE user_id = ?${w}`).bind(uid, ...b),
+    db.prepare(`DELETE FROM doc_rows WHERE user_id = ?${w}`).bind(uid, ...b),
+    db.prepare(`DELETE FROM docs WHERE user_id = ?${w}`).bind(uid, ...b),
+    db.prepare(`DELETE FROM users WHERE id = ?${w}`).bind(uid, ...b),
+  ];
+};
 /** 登出所有裝置：版本號加 1，所有舊 cookie 立刻失效。只改 sv 那一格，不把整包舊資料寫回去（同時有別的請求在改這個人的其他欄位也不會被蓋掉） */
 export const bumpSessionStmt = (db, uid) =>
   db.prepare("UPDATE users SET data = json_set(data, '$.sv', COALESCE(json_extract(data, '$.sv'), 0) + 1) WHERE id = ?").bind(uid);

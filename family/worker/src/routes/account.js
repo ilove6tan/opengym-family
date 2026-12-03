@@ -6,9 +6,9 @@ import { listPasskeys, passkeyName, passkeyRemovalRefused, MAX_PASSKEYS } from '
 import { json, readBody, text } from '../http.js';
 import { sessionOf, readSession, sessionVersion, sessionCookie, clearCookie } from '../session.js';
 import { putChallenge, takeChallenge } from '../store/challenges.js';
-import { getUser, publicUser, lastAdminLeaving, removeAccountStmts } from '../store/users.js';
+import { getUser, publicUser, lastAdminLeaving, removeAccountStmts, stillLive, notLastAdmin } from '../store/users.js';
 import { getCred, touchCred, transportsOf, credInsert, listCreds, renameCred, deleteCredStmt } from '../store/passkeys.js';
-import { createLinkStmts, findLink, dropLinksStmt } from '../store/device-links.js';
+import { createLinkStmts, findLink } from '../store/device-links.js';
 import { addressOf, strike } from '../store/throttle.js';
 import { verifyError, isMisconfigured } from '../verify-error.js';
 
@@ -136,8 +136,11 @@ export const accountRoutes = {
     if (!now || sessionVersion(now) !== c.sv) return notSignedIn();
     const added = await credRow(ctx.db, user.id, made.cred);
     if (added.error) return json(409, { error: added.error, code: added.code });
-    try { await credInsert(ctx.db, added.row).run(); }
+    // 寫入那一句再確認一次「還是同一個登入版本、沒被停用」：中間有人按所有裝置登出，這支就不加（原版同步執行沒有空檔）
+    let ins;
+    try { ins = await credInsert(ctx.db, added.row, stillLive(user.id, c.sv)).run(); }
     catch (e) { if (credExists(e)) return json(409, { error: 'credential already registered', code: 'credential-exists' }); throw e; }
+    if (ins.meta.changes !== 1) return notSignedIn();
     return json(200, { ok: true, ...await passkeyState(ctx.db, user) });
   },
 
@@ -164,7 +167,11 @@ export const accountRoutes = {
     const refused = await proveOwner(ctx, user, body);
     if (refused) return refused;
     if (!await stillSignedIn(ctx, user)) return notSignedIn();
-    const [del] = await ctx.db.batch([deleteCredStmt(ctx.db, user.id, id), dropLinksStmt(ctx.db, user.id)]);
+    // 換機碼只在那支真的刪掉時才作廢（刪不成、例如同時另一支被刪而變成最後一支，就不動）
+    const [del] = await ctx.db.batch([
+      deleteCredStmt(ctx.db, user.id, id),
+      ctx.db.prepare('DELETE FROM device_links WHERE user_id = ?1 AND NOT EXISTS (SELECT 1 FROM passkeys WHERE id = ?2)').bind(user.id, id),
+    ]);
     if (del.meta.changes !== 1) { r = await refusedFor(); return refuse(r || { error: 'passkey not found', code: 'not-found' }); }
     return json(200, { ok: true, ...await passkeyState(ctx.db, user) });
   },
@@ -178,8 +185,10 @@ export const accountRoutes = {
     const refused = await proveOwner(ctx, user, body);
     if (refused) return refused;
     if (!await stillSignedIn(ctx, user)) return notSignedIn();
-    const { code, link, stmts } = createLinkStmts(ctx.db, user.id);
-    await ctx.db.batch(stmts);
+    // 寫入條件同上：中間被登出、停用、管理員發了找回碼，就不寫新碼、也不刪掉管理員剛發的找回碼
+    const { code, link, stmts } = createLinkStmts(ctx.db, user.id, Date.now(), undefined, {}, stillLive(user.id, sessionVersion(user)));
+    const res = await ctx.db.batch(stmts);
+    if (res.at(-1).meta.changes !== 1) return notSignedIn();
     return json(200, { code, expires: link.exp });
   },
 
@@ -218,7 +227,11 @@ export const accountRoutes = {
     if (recovery && creds.length >= MAX_PASSKEYS) {
       const oldest = listPasskeys({ creds }, user.id).slice().sort((a, b) => String(a.lastUsed || a.created || '').localeCompare(String(b.lastUsed || b.created || '')))[0];
       // 碼還在才讓位（碼被別人先用掉時，這支不能被白刪）
-      if (oldest) stmts.push(db.prepare('DELETE FROM passkeys WHERE id = ? AND user_id = ? AND EXISTS (SELECT 1 FROM device_links WHERE h = ? AND exp > ?)').bind(oldest.id, user.id, link.h, Date.now()));
+      // 條件跟下面新增那句相同（碼還在、帳號沒停用），不會刪了舊的卻加不進新的
+      if (oldest) stmts.push(db.prepare(
+        `DELETE FROM passkeys WHERE id = ?1 AND user_id = ?2
+           AND EXISTS (SELECT 1 FROM users WHERE id = ?2 AND disabled = 0)
+           AND EXISTS (SELECT 1 FROM device_links WHERE h = ?3 AND user_id = ?2 AND exp > ?4)`).bind(oldest.id, user.id, link.h, Date.now()));
     }
     const created = new Date().toISOString();
     const added = await credRow(db, user.id, made.cred, { created, lastUsed: created, room: stmts.length });
@@ -262,7 +275,9 @@ export const accountRoutes = {
     if (refused) return refused;
     if (!await stillSignedIn(ctx, user)) return notSignedIn();
     if (await lastAdminLeaving(ctx.db, user)) return refuseLastAdmin();
-    await ctx.db.batch(removeAccountStmts(ctx.db, user.id));
+    // 「不是最後一個管理員」寫進每一句刪除：兩個管理員同時刪自己，後到的那批會被擋
+    const res = await ctx.db.batch(removeAccountStmts(ctx.db, user.id, notLastAdmin(user.id)));
+    if (res.at(-1).meta.changes !== 1) return (await getUser(ctx.db, user.id)) ? refuseLastAdmin() : notSignedIn();
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie(ctx.cfg) });
   },
 };

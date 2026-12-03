@@ -9,8 +9,9 @@ const toLink = r => r && { ...JSON.parse(r.data), h: r.h, userId: r.user_id, exp
 /** 刪掉這個人還沒用的碼（原版 dropDeviceLinks）；回傳一句 SQL，給呼叫的人放進同一批 */
 export const dropLinksStmt = (db, uid) => db.prepare('DELETE FROM device_links WHERE user_id = ?').bind(uid);
 
-/** 原版 createDeviceLink：同一人只留最新一張；回傳 { code, link, stmts }，stmts 由呼叫的人一起送 */
-export function createLinkStmts(db, uid, now = Date.now(), ttlMs = DEVICE_LINK_TTL_MS, extra = {}) {
+/** 原版 createDeviceLink：同一人只留最新一張；回傳 { code, link, stmts }，stmts 由呼叫的人一起送
+ *  when：寫入條件（{ sql, binds }）；不符合時舊碼不刪、新碼不寫。最後一句是寫入，看它的 changes 判斷有沒有成功 */
+export function createLinkStmts(db, uid, now = Date.now(), ttlMs = DEVICE_LINK_TTL_MS, extra = {}, when = null) {
   const code = makeLinkCode();
   const link = { h: hashLinkCode(code), userId: uid, exp: now + ttlMs, created: now, ...(extra.kind === 'recovery' ? { kind: 'recovery', by: String(extra.by || 'server') } : {}) };
   const { h, userId, exp, ...rest } = link;
@@ -18,8 +19,8 @@ export function createLinkStmts(db, uid, now = Date.now(), ttlMs = DEVICE_LINK_T
     code, link,
     stmts: [
       db.prepare('DELETE FROM device_links WHERE exp <= ?').bind(now),
-      dropLinksStmt(db, uid),
-      db.prepare('INSERT INTO device_links (h, user_id, exp, data) VALUES (?, ?, ?, ?)').bind(h, userId, exp, JSON.stringify(rest)),
+      when ? db.prepare(`DELETE FROM device_links WHERE user_id = ? AND ${when.sql}`).bind(uid, ...when.binds) : dropLinksStmt(db, uid),
+      db.prepare(`INSERT INTO device_links (h, user_id, exp, data) SELECT ?, ?, ?, ?${when ? ` WHERE ${when.sql}` : ''}`).bind(h, userId, exp, JSON.stringify(rest), ...(when ? when.binds : [])),
     ],
   };
 }
