@@ -114,6 +114,21 @@ await sideBySide('A8-2b0_連線後課表名稱', await shot(A, 'a8-2b0-A'), awai
 for (const w of [a, b]) { await w.p.getByText('槓鈴彎舉 (Barbell Curl)').first().scrollIntoViewIfNeeded(); await w.p.mouse.wheel(0, 250); await w.p.waitForTimeout(600); }
 const s2 = await sideBySide('A8-2b_連線後兩邊都保留', await shot(A, 'a8-2b-A'), await shot(B, 'a8-2b-B'), '情境二（連線後，捲到動作清單下面）：兩個視窗的槓鈴彎舉都在啞鈴側平舉上面');
 
+// ── 情境三：A 登出，這台瀏覽器裡同步用的「上次對過的版本」要跟原版本機資料一起清掉 ──
+const mirrorKeys = pg => pg.evaluate(() => new Promise(res => { const r = indexedDB.open('opengym-sync', 1); r.onupgradeneeded = () => r.result.createObjectStore('mirrors'); r.onsuccess = () => { const tx = r.result.transaction('mirrors'); const q = tx.objectStore('mirrors').getAllKeys(); q.onsuccess = () => res(q.result.length); q.onerror = () => res(-1); }; r.onerror = () => res(-1); }));
+const before = await mirrorKeys(A.page);
+await a.nav('首頁');
+await A.page.getByRole('button', { name: '設定' }).first().click(); await A.page.waitForTimeout(1500);
+await A.page.getByText('帳號、裝置與同步').first().click(); await A.page.waitForTimeout(1500);
+await A.page.getByText('登出', { exact: true }).last().scrollIntoViewIfNeeded();
+await A.page.getByText('登出', { exact: true }).last().click(); await A.page.waitForTimeout(1000);
+if (await A.page.getByRole('button', { name: '登出', exact: true }).count()) { await A.page.getByRole('button', { name: '登出', exact: true }).last().click(); }
+await A.page.waitForTimeout(2500);
+const afterOut = await mirrorKeys(A.page);
+await shot(A, 'a8-3-A-登出後');
+console.log('情境三：登出前同步副本', before, '份，登出後', afterOut, '份');
+if (!(before >= 1 && afterOut === 0)) fails.push('情境三：登出後同步副本沒清掉');
+
 fs.writeFileSync(SHOTS + 'requests.json', JSON.stringify(log, null, 1));
 console.log('同步請求', log.length, '次；', JSON.stringify(log.reduce((m, r) => { const k = r.who + ' ' + (r.m || r.status) + ' ' + r.path; m[k] = (m[k] || 0) + 1; return m; }, {})));
 console.log('截圖', s1, SHOTS + 'A8-2a_兩邊斷網各改一處.png', SHOTS + 'A8-2b0_連線後課表名稱.png', s2);

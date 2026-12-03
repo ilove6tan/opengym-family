@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { api, setRemoteAuth } from '../lib/api.js'
 // 家庭版（D16）：同步改成只送、只拿差異，原版同步邏輯不動
-import { syncApi } from '../lib/sync-mirror.js'
+import { syncApi, forgetMirror } from '../lib/sync-mirror.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
@@ -1133,6 +1133,9 @@ export const useStore = create((set, get) => {
   // it sees the new copy, or it joins its own copy of the account into it (QA 2026-10-06).
   const clearLocalSession = () => {
     const hadMedia = keptHashes(get().S).size > 0
+    // 家庭版（D16）：原版登出會清掉本機那份，同步用的「上次對過的版本」也跟著清
+    const leaving = get().user?.id
+    if (leaving) forgetMirror(leaving).catch(() => {})
     get().setUser(null)
     localStorage.removeItem('gym_guest')
     forgetSync()

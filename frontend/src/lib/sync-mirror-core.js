@@ -31,8 +31,9 @@ export function createSync({ api, storage }) {
   /** 把「上次對過的版本」補到伺服器最新：只拿之後改過的列，伺服器說要整份才整份 */
   async function refresh(uid, m, { full = false } = {}) {
     const cur = { rev: full ? -1 : m.rev, wid: full ? null : m.wid, keys: m.keys, rows: full ? new Map() : new Map(m.rows) }
-    for (let round = 0; round < 5; round++) {
-      const since = cur.rev > 0 ? cur.rev : 0
+    let verified = false
+    for (let round = 0; round < 5 && !verified; round++) {
+      let since = cur.rev > 0 ? cur.rev : 0
       let after = null, upto = null, head = null, lastRev = null, sig
       for (;;) {
         const q = `since=${since}` + (cur.wid ? `&wid=${encodeURIComponent(cur.wid)}` : '') +
@@ -41,7 +42,7 @@ export function createSync({ api, storage }) {
         if (!head) {
           head = r
           upto = r.upto ?? r.rev
-          if (r.full) cur.rows = new Map()
+          if (r.full) { cur.rows = new Map(); since = 0 }   // 伺服器說整份：後面幾頁也照整份要
         }
         for (const [p, k, text] of r.rows || []) {
           if (text === null) cur.rows.delete(rowId(p, k))
@@ -55,8 +56,13 @@ export function createSync({ api, storage }) {
       // 分頁途中別支手機又寫了：從這次拿到的版本再補一次
       if (lastRev !== upto) continue
       // 整份總指紋對不上＝手上那份壞了（例如上次存到一半），整份重抓；整份重抓還對不上就是伺服器的事，不再硬試
-      if (sig === undefined || sigOf(cur.rows.values()) === sig) break
+      if (sig === undefined || sigOf(cur.rows.values()) === sig) { verified = true; break }
       if (full) throw Object.assign(new Error('sync checksum mismatch'), { status: 0, code: 'sync-sig' })
+      return refresh(uid, m, { full: true })
+    }
+    // 補了 5 輪每輪都撞上別人寫入，手上可能混了不同版本：沒核對過不收，整份重抓（整份也這樣就算這次失敗，下次再試）
+    if (!verified) {
+      if (full) throw Object.assign(new Error('sync kept changing'), { status: 0, code: 'sync-busy' })
       return refresh(uid, m, { full: true })
     }
     Object.assign(m, cur)
@@ -76,7 +82,9 @@ export function createSync({ api, storage }) {
     if (method !== 'PUT') return api(path, opts)
     const body = JSON.parse(opts.body)
     let baseRev = body.baseRev, baseWid = body.baseWid
-    if (baseRev == null) {
+    // 原版不帶版本號的上傳（例如匯入備份）是直接蓋過、不會回衝突：這裡要照做，撞到別人寫入就補到最新再送，不交給合併
+    const force = baseRev == null
+    if (force) {
       // 原版不帶版本號＝直接蓋過（例如匯入備份）：先補到最新，再拿最新當基準
       await refresh(uid, m)
       baseRev = m.rev; baseWid = m.wid
@@ -88,21 +96,17 @@ export function createSync({ api, storage }) {
     const next = docToRows(body.state)
     const sendTo = mirror => api(path, { ...opts, body: JSON.stringify({ baseRev: Math.max(baseRev, 0), ...(baseWid ? { baseWid } : {}), stamped: body.stamped === true, ...diffRows(mirror, next) }) })
     let r
-    try {
-      r = await sendTo(m)
-    } catch (e) {
-      if (e?.status !== 409) throw e
-      const drift = e.data?.code === 'drift'
-      // 衝突或對不上：補到最新（對不上就整份重抓）
-      await refresh(uid, m, { full: drift })
-      // 只是手上那份壞了、其實沒人改過：原版這時會直接收下，所以拿重抓的那份重算差異再送一次，不走合併
-      // （走合併會把沒有時間戳的欄位當成兩邊同時改，可能蓋掉手機剛改的值）
-      const untouched = drift && m.rev === baseRev && (!baseWid || !m.wid || m.wid === baseWid)
-      if (!untouched) throw conflictError(m)   // 真的有人改過：交給原版合併再傳
-      try { r = await sendTo(m) } catch (e2) {
-        if (e2?.status !== 409) throw e2
-        await refresh(uid, m, { full: e2.data?.code === 'drift' })
-        throw conflictError(m)
+    for (let attempt = 0; ; attempt++) {
+      try { r = await sendTo(m); break } catch (e) {
+        if (e?.status !== 409) throw e
+        const drift = e.data?.code === 'drift'
+        // 衝突或對不上：補到最新（對不上就整份重抓）
+        await refresh(uid, m, { full: drift })
+        // 只是手上那份壞了、其實沒人改過：原版這時會直接收下，所以拿重抓的那份重算差異再送一次，不走合併
+        // （走合併會把沒有時間戳的欄位當成兩邊同時改，可能蓋掉手機剛改的值）
+        const untouched = force || (drift && m.rev === baseRev && (!baseWid || !m.wid || m.wid === baseWid))
+        if (!untouched || attempt >= 2) throw conflictError(m)   // 真的有人改過（或一直撞）：交給原版合併再傳
+        if (force) { baseRev = m.rev; baseWid = m.wid }
       }
     }
     // 伺服器整理過的列（版本號、寫入編號、合併後的刪除紀錄…）套上去，就是伺服器現在存的

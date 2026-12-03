@@ -8,7 +8,7 @@ export function docStore(db, uid) {
   const rowsQ = ids => db.prepare(
     `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
      JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
-     WHERE r.gone = 0`).bind(uid, JSON.stringify(ids.map(id => id.split('\u0000'))));
+     WHERE r.gone = 0`).bind(uid, JSON.stringify(ids.map(id => { const i = id.indexOf('\u0000'); return [id.slice(0, i), id.slice(i + 1)]; })));
   const toMeta = r => (r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys), sig: r.sig } : null);
   const toRows = results => new Map(results.map(r => [rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp }]));
   return {
@@ -57,16 +57,28 @@ export async function writeDoc(db, uid, oldMeta, writes, now) {
   return res[0].meta.changes === 1;
 }
 
-/** 從某個版本之後改過的列（含刪除），照（版本、p、k）排序分頁；since=0 時不給刪除紀錄 */
-export async function changedRows(db, uid, { since, upto, after, limit }) {
+/**
+ * 下載差異用：版本資訊、最近的寫入編號、某版本之後改過的列，放同一批一起讀（D1 一批是同一個交易，三樣是同一個時間點的）。
+ * 分開讀的話，中間別支手機寫入，改到的列會跳到新版本、超過這次的上限而漏掉（第二個 AI 挑錯 2026-12-03）
+ */
+export async function changesSnapshot(db, uid, { since, upto, after, limit }) {
   const cur = after || [since, '', ''];
-  const { results } = await db.prepare(
-    `SELECT p, k, rev, gone, data FROM doc_rows
-     WHERE user_id = ?1 AND rev > ?2 AND rev <= ?3 AND (rev, p, k) > (?4, ?5, ?6) ${since === 0 ? 'AND gone = 0' : ''}
-     ORDER BY rev, p, k LIMIT ?7`).bind(uid, since, upto, cur[0], cur[1], cur[2], limit + 1).all();
-  const more = results.length > limit;
-  const page = more ? results.slice(0, limit) : results;
-  return { rows: page, more, last: page.length ? [page.at(-1).rev, page.at(-1).p, page.at(-1).k] : null };
+  const [m, w, rs] = await db.batch([
+    db.prepare('SELECT rev, wid, keys, sig FROM docs WHERE user_id = ?').bind(uid),
+    db.prepare('SELECT data FROM doc_rows WHERE user_id = ? AND p = ? AND k = ? AND gone = 0').bind(uid, TOP, '_wids'),
+    db.prepare(
+      `SELECT p, k, rev, gone, data FROM doc_rows
+       WHERE user_id = ?1 AND rev > ?2 AND rev <= MIN(?3, IFNULL((SELECT rev FROM docs WHERE user_id = ?1), 0))
+         AND (rev, p, k) > (?4, ?5, ?6) ${since === 0 ? 'AND gone = 0' : ''}
+       ORDER BY rev, p, k LIMIT ?7`).bind(uid, since, upto ?? Number.MAX_SAFE_INTEGER, cur[0], cur[1], cur[2], limit + 1),
+  ]);
+  const r = m.results[0];
+  const meta = r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys), sig: r.sig } : null;
+  let wids = [];
+  try { wids = w.results[0] ? JSON.parse(w.results[0].data) : []; } catch { wids = []; }
+  const more = rs.results.length > limit;
+  const page = more ? rs.results.slice(0, limit) : rs.results;
+  return { meta, wids: Array.isArray(wids) ? wids : [], rows: page, more, last: page.length ? [page.at(-1).rev, page.at(-1).p, page.at(-1).k] : null };
 }
 
 /** 整份資料目前還在的列（GET /api/data 用） */

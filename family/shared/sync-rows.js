@@ -51,7 +51,8 @@ export function splittable(f, v) {
   for (const x of v) {
     if (f === 'favEx' ? typeof x !== 'string' : !record(x)) return false;
     const k = String(key(x));
-    if (seen.has(k)) return false;
+    // 列編號用 \u0000 分隔類別和鍵（rowId），鍵裡有這個字元就拆不回來，整個清單當一列
+    if (seen.has(k) || k.includes('\u0000')) return false;
     seen.add(k);
   }
   return true;

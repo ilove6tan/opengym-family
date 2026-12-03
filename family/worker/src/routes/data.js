@@ -5,7 +5,7 @@
 import crypto from 'node:crypto';
 import { json, readBody, MAX_SYNC_BODY } from '../http.js';
 import { readSession } from '../session.js';
-import { docStore, writeDoc, changedRows, allRows, notePull } from '../store/docs.js';
+import { docStore, writeDoc, changesSnapshot, allRows, notePull } from '../store/docs.js';
 import { commitDelta, SyncError } from '../sync/commit.js';
 import { rowsToText, rowId, TOP } from '../../../shared/sync-rows.js';
 
@@ -39,22 +39,24 @@ export const dataRoutes = {
     const user = await readSession(ctx);
     if (!user) return json(401, { error: 'not signed in' });
     const q = new URL(ctx.req.url).searchParams;
-    const store = docStore(ctx.db, user.id);
-    const meta = await store.meta();
-    if (!meta) return json(200, { rev: 0, full: true, keys: [], rows: [] });
-    let since = int(q.get('since')) ?? 0;
+    const asked = int(q.get('since')) ?? 0;
     const wid = q.get('wid') || '';
-    if (since > meta.rev) since = 0;
-    if (since > 0 && wid !== meta.wid) {
-      const w = (await store.rows([rowId(TOP, '_wids')])).get(rowId(TOP, '_wids'));
-      const wids = w ? JSON.parse(w.text) : [];
-      if (!Array.isArray(wids) || !wids.includes(wid)) since = 0;
-    }
-    const upto = Math.min(int(q.get('upto')) ?? meta.rev, meta.rev);
+    const uptoAsked = int(q.get('upto'));
     let after = null;
     try { after = q.get('after') ? JSON.parse(q.get('after')) : null; } catch { after = null; }
     if (after && !(Array.isArray(after) && after.length === 3)) after = null;
-    const page = await changedRows(ctx.db, user.id, { since, upto, after, limit: PAGE_ROWS });
+    // 先照手機說的版本讀；伺服器資料不是從那個版本接下來的，就改成整份（另一批，同樣是同一個時間點）
+    const fits = s => s.meta && !(asked > s.meta.rev) && (asked === 0 || wid === s.meta.wid || s.wids.includes(wid));
+    let snap = await changesSnapshot(ctx.db, user.id, { since: asked, upto: uptoAsked, after, limit: PAGE_ROWS });
+    let since = asked;
+    if (snap.meta && !fits(snap)) {
+      since = 0;   // 分頁的游標照留：第 2 頁以後手機可能還帶著舊版本號，要接著上一頁給，不從頭
+      snap = await changesSnapshot(ctx.db, user.id, { since: 0, upto: uptoAsked, after, limit: PAGE_ROWS });
+    }
+    const meta = snap.meta;
+    if (!meta) return json(200, { rev: 0, full: true, keys: [], rows: [] });
+    const upto = Math.min(uptoAsked ?? meta.rev, meta.rev);
+    const page = snap;
     if (!after) await notePull(ctx.db, user.id, Date.now());
     // 內容已經是 JSON 文字，直接接起來，不重新解析
     const rows = page.rows.map(r => '[' + JSON.stringify(r.p) + ',' + JSON.stringify(r.k) + ',' + (r.gone ? 'null' : JSON.stringify(r.data)) + ']');

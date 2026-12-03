@@ -42,10 +42,11 @@ const httpError = (status, data) => Object.assign(new Error(data.error || 'HTTP 
 
 function makeServer() {
   const store = new RevStore();
-  let wids = 0, midPage = null;
+  let wids = 0, midPage = null, beforePut = null;
   return {
     store,
     setMidPage(fn) { midPage = fn; },
+    setBeforePut(fn) { beforePut = fn; },
     async api(path, opts = {}) {
       const [p, qs] = path.split('?');
       const q = new URLSearchParams(qs || '');
@@ -71,6 +72,7 @@ function makeServer() {
         return { rev: m.rev, wid: m.wid, sig: m.sig, since, upto, ...(since === 0 ? { full: true } : {}), keys: [...m.keys], ...(more ? { next: [page.at(-1).rev, page.at(-1).p, page.at(-1).k] } : {}), rows: page.map(r => [r.p, r.k, r.gone ? null : r.text]) };
       }
       if (method === 'PUT' && p === '/api/data') {
+        if (beforePut) { const f = beforePut; beforePut = null; await f(); }
         const body = JSON.parse(opts.body);
         try {
           const r = await commitDelta(storeApi(store), body, { now: clock, newWid: 'wid' + (wids + 1) });
@@ -142,6 +144,12 @@ class Phone {
       return 'fail ' + e.status + ' ' + (e.data?.error || e.message);
     }
   }
+  // 匯入備份：原版 replaceState 後不帶版本號上傳，伺服器直接蓋過
+  async importPush() {
+    const body = { state: clone(this.S), stamped: true };
+    try { const r = await this.t('/api/data', { method: 'PUT', body: JSON.stringify(body) }); this.base = { rev: r.rev, wid: r.wid }; this.dirty = false; return 'ok'; }
+    catch (e) { return 'fail ' + e.status + ' ' + (e.data?.error || e.message); }
+  }
   async pull() {
     const { state, rev } = await this.t('/api/data');
     if (this.base && rev === this.base.rev && (!state?._wid || state._wid === this.base.wid)) return this.dirty ? this.push() : 'same';
@@ -166,7 +174,7 @@ function memStorage() {
 
 // ── 主迴圈 ──
 const t0 = realNow();
-let steps = 0, drifts = 0, staleRestarts = 0, midPages = 0, pagedFull = 0;
+let imports = 0, steps = 0, drifts = 0, staleRestarts = 0, midPages = 0, pagedFull = 0;
 const fails = [];
 for (let round = 0; round < ROUNDS && !fails.length; round++) {
   graveyard.length = 0;
@@ -183,7 +191,7 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
   for (let i = 0; i < n; i++) {
     clock += 1000 + Math.floor(rnd() * 5e5);
     const who = chance(0.5) ? 'A' : 'B', other = who === 'A' ? 'B' : 'A';
-    const act = pick(['edit', 'edit', 'push', 'push', 'pull', 'pull', 'editpush', 'editpush', 'stale', 'midpage', i > 6 && chance(0.3) ? 'corrupt' : 'pull']);
+    const act = pick(['edit', 'edit', 'push', 'push', 'pull', 'pull', 'editpush', 'editpush', 'stale', 'midpage', 'import', i > 6 && chance(0.3) ? 'corrupt' : 'pull']);
     let resRef, resOurs;
     if (act === 'edit' || act === 'editpush') {
       // 同一個改動套到兩套的手機（先在原版產生，再把結果複製給新版，確保改動一樣）
@@ -223,6 +231,18 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
         if (otherRes === undefined) { fails.push(`回合 ${round} 第 ${i} 步：應該分頁卻沒分頁`); break; }
         pagedFull++;
       }
+    }
+    if (act === 'import') {
+      // 這支手機匯入備份（改一筆後不帶版本號蓋過），送出前一刻另一支手機剛好上傳；原版：另一支先寫、這支再蓋過
+      if (!phones.ref[who].S || !phones.ref[other].S) continue;
+      phones.ref[who].edit(); phones.ours[who].S = clone(phones.ref[who].S);
+      phones.ref[other].edit(); phones.ours[other].S = clone(phones.ref[other].S); phones.ours[other].dirty = true;
+      await phones.ref[other].push();
+      resRef = await phones.ref[who].importPush();
+      ours.setBeforePut(async () => { await phones.ours[other].push(); });
+      resOurs = await phones.ours[who].importPush();
+      ours.setBeforePut(null);
+      imports++;
     }
     if (act === 'corrupt') {
       // A7：新版手機的「上次對過的版本」被改壞，上傳要被擋下、整份重抓；原版不受影響
@@ -288,6 +308,6 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
   }
 }
 Date.now = realNow;
-console.log(`兩支手機測試：${ROUNDS} 回合、${steps} 步；下載途中另一支上傳 ${midPages} 次（有分頁 ${pagedFull} 次）、存檔沒存到再重開 ${staleRestarts} 次、上次對過的版本被弄壞 ${drifts} 次；${((realNow() - t0) / 1000).toFixed(1)} 秒`);
+console.log(`兩支手機測試：${ROUNDS} 回合、${steps} 步；下載途中另一支上傳 ${midPages} 次（有分頁 ${pagedFull} 次）、存檔沒存到再重開 ${staleRestarts} 次、上次對過的版本被弄壞 ${drifts} 次、匯入備份撞上別支寫入 ${imports} 次；${((realNow() - t0) / 1000).toFixed(1)} 秒`);
 if (fails.length) { console.log('不同：\n' + fails.join('\n')); process.exit(1); }
 console.log('兩套每一步都一樣');

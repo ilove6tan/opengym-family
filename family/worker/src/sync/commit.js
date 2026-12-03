@@ -98,7 +98,7 @@ export async function commitDelta(store, body, { now = Date.now(), newWid }) {
   const keySet = new Set(keys);
   for (const k of keys) if (has(rowId(TOP, k)) === has(rowId(ORDER, k))) conflict('drift');
   for (const id of index) {
-    const [p, k] = id.split('\u0000');
+    const cut = id.indexOf('\u0000'), p = id.slice(0, cut), k = id.slice(cut + 1);   // 只切第一個：鍵裡可能有這個字元
     if (!keySet.has(k) && has(id)) conflict('drift');
   }
   for (const o of overlay.values()) if (o.text !== null && o.p !== TOP && o.p !== ORDER && !has(rowId(ORDER, o.p))) conflict('drift');
