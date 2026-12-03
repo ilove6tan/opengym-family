@@ -1,0 +1,54 @@
+// 家庭健身 Cloudflare 版：一個 Worker 同時負責網頁（靜態檔）和接口
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "opengym-family",
+  "main": "src/index.js",
+  "compatibility_date": "2026-11-20",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // 只有接口交給程式處理，其餘直接給靜態檔（不花請求額度裡的計算時間）
+    "run_worker_first": ["/api/*", "/.well-known/*", "/mcp"],
+    "not_found_handling": "single-page-application"
+  },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }
+  ],
+  // 正式網址的設定；本機開發時用 wrangler dev --var 蓋掉
+  "vars": {
+    "RP_ID": "gym.ilove6tan.workers.dev",
+    "ORIGIN": "https://gym.ilove6tan.workers.dev",
+    "RP_NAME": "openGym",
+    "INVITE_ONLY": "1",
+    "FIRST_USER_ADMIN": "1",
+    "ALLOW_GUEST": "0",
+    "DEFAULT_LANG": "zh-TW",
+    "SESSION_DAYS": "90"
+  },
+  "observability": { "enabled": true },
+  // 本機測試專用：靜態檔用小份 public-dev/（完整 1.3 萬張圖會讓 wrangler dev 當掉）
+  "env": {
+    "localtest": {
+      "assets": {
+        "directory": "./public-dev",
+        "binding": "ASSETS",
+        "run_worker_first": ["/api/*", "/.well-known/*", "/mcp"],
+        "not_found_handling": "single-page-application"
+      },
+      "d1_databases": [
+        { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }
+      ],
+      "vars": {
+        "RP_ID": "localhost",
+        "ORIGIN": "http://localhost:8787",
+        "RP_NAME": "openGym",
+        "INVITE_ONLY": "1",
+        "FIRST_USER_ADMIN": "1",
+        "ALLOW_GUEST": "0",
+        "DEFAULT_LANG": "zh-TW",
+        "SESSION_DAYS": "90"
+      }
+    }
+  }
+}

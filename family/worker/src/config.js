@@ -1,0 +1,24 @@
+// 讀設定：寫法照原版 api/server.js 頂端（同樣的字當開、同樣的預設值）
+const on = v => /^(1|true|yes|on)$/i.test(v || '');
+const notOff = v => !/^(0|false|no|off)$/i.test(v || '');
+
+export function configOf(env) {
+  const ORIGIN = env.ORIGIN || 'http://localhost:8787';
+  const lang = String(env.DEFAULT_LANG || '').trim();
+  if (!env.SESSION_SECRET || env.SESSION_SECRET.length < 32) {
+    throw new Error('SESSION_SECRET 沒設定或太短（至少 32 字）');
+  }
+  return {
+    RP_ID: env.RP_ID || 'localhost',
+    ORIGIN,
+    RP_NAME: env.RP_NAME || 'openGym',
+    INVITE_ONLY: on(env.INVITE_ONLY),
+    FIRST_USER_ADMIN: on(env.FIRST_USER_ADMIN),
+    ALLOW_GUEST: notOff(env.ALLOW_GUEST),
+    DEFAULT_LANG: /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(lang) ? lang : '',
+    SESSION_DAYS: Math.max(1, +(env.SESSION_DAYS || 90) || 90),
+    SECURE: /^https:/i.test(ORIGIN) ? ' Secure;' : '',
+    SAME_SITE: /^strict$/i.test(env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax',
+    SECRET: env.SESSION_SECRET,
+  };
+}

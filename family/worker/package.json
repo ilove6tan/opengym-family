@@ -1,0 +1,17 @@
+{
+  "name": "opengym-family-worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:assets": "node scripts/build-assets.mjs",
+    "dev": "wrangler dev --env localtest --port 8787",
+    "test": "node test/compare.mjs",
+    "bench": "node test/bench-cpu.mjs"
+  },
+  "dependencies": {
+    "@simplewebauthn/server": "^13.3.3"
+  },
+  "devDependencies": {
+    "wrangler": "^4.170.0"
+  }
+}
