@@ -9,6 +9,8 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { FakePasskey } from './fake-passkey.mjs';
+import zlib from 'node:zlib';
+import { docToRows, diffRows } from '../../shared/sync-rows.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKER = path.resolve(HERE, '..');
@@ -82,7 +84,7 @@ async function loginFace(who) {
 
 // ---------- 比對 ----------
 // 每次都會變的值（帳號編號、邀請碼、時間）只比型別，其他逐字比
-const VOLATILE = new Set(['id', 'code', 'created', 'createdBy', 'usedBy', 'usedAt']);
+const VOLATILE = new Set(['id', 'code', 'created', 'createdBy', 'usedBy', 'usedAt', 'wid', '_wid', '_wids']);
 function diff(a, b, at = '') {
   if (Array.isArray(a) || Array.isArray(b)) {
     if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return [`${at} 陣列長度不同`];
@@ -145,6 +147,49 @@ try {
   expect('A3 同名用 Face ID 可以註冊（跟原版 Face ID 一樣）', dup, 200);
   vsBaseline('B5 媽讀自己的帳號（不是管理員）', await call('mom', 'GET', '/api/me'));
   vsBaseline('B6 媽不能用管理員功能', await call('mom', 'POST', '/api/admin/invites/new', { note: '偷發' }));
+
+  // ---------- 同步（第 2 段）：原版整份上傳改成送差異（D16），所以把錄下來的整份資料先轉成差異再送 ----------
+  const empty = { keys: [], rows: new Map() };
+  const asDelta = (b, mirror = empty) => ({ baseRev: b.baseRev, ...(b.baseWid ? { baseWid: b.baseWid } : {}), stamped: true, ...diffRows(mirror, docToRows(b.state)) });
+  vsBaseline('B7 媽第一次讀資料（空的、版本 0）', await call('mom', 'GET', '/api/data'));
+  const b8 = baseline['B8 媽第一次上傳資料（版本 0 → 1）'].req.body;
+  expect('D17 沒標新版 App 的整份上傳要擋', await call('mom', 'PUT', '/api/data', b8), 400, 'unstamped');
+  // 新版回應多一個 sync（伺服器改過哪些列，給手機更新「上次對過的版本」），其他欄位跟原版比
+  const r8 = await call('mom', 'PUT', '/api/data', asDelta(b8));
+  const { sync: sync8, ...body8 } = r8.body || {};
+  vsBaseline('B8 媽第一次上傳資料（版本 0 → 1）', { status: r8.status, body: body8 });
+  check('B8 回應帶 sync（伺服器補上的版本號和寫入編號）', Array.isArray(sync8?.rows) && sync8.rows.some(r => r[1] === '_rev'), JSON.stringify(sync8));
+  vsBaseline('B9 媽讀版本號', await call('mom', 'GET', '/api/data/rev'));
+  // 原版 B10 的衝突回應附整份資料；新版只回版本號，手機改用 changes 拿（改動單第 3 節）
+  const b10 = baseline['B10 舊版本上傳要回衝突並附最新資料'];
+  const c10 = await call('mom', 'PUT', '/api/data', asDelta(b10.req.body));
+  check('B10 舊版本上傳要回衝突（版本號跟原版一樣，最新資料改由 changes 拿）', c10.status === 409 && c10.body.error === 'conflict' && c10.body.rev === b10.res.body.rev, JSON.stringify(c10.body));
+  const ch = await call('mom', 'GET', '/api/data/changes?since=0');
+  check('B10 changes 拿到的最新資料跟原版衝突回應附的一樣', ch.status === 200 && ch.body.full === true && diff(b10.res.body.state, JSON.parse('{' + ch.body.keys.map(k => {
+    const order = ch.body.rows.find(r => r[0] === '#' && r[1] === k);
+    const val = order ? '[' + JSON.parse(order[2]).map(ik => ch.body.rows.find(r => r[0] === k && r[1] === ik)[2]).join(',') + ']' : ch.body.rows.find(r => r[0] === '$' && r[1] === k)?.[2];
+    return val === undefined ? null : JSON.stringify(k) + ':' + val;
+  }).filter(Boolean).join(',') + '}')).length === 0);
+  vsBaseline('B11 空資料上傳要被擋', await call('mom', 'PUT', '/api/data', { ...asDelta(baseline['B11 空資料上傳要被擋'].req.body), stamped: true }));
+  const b12 = await call('mom', 'GET', '/api/data');
+  vsBaseline('B12 媽讀回資料，不能有 Charlie 的訓練', b12);
+  check('B12 欄位順序也跟原版一樣', JSON.stringify(Object.keys(b12.body.state || {})) === JSON.stringify(Object.keys(baseline['B12 媽讀回資料，不能有 Charlie 的訓練'].res.body.state)));
+  // 壓縮上傳（原版前端在伺服器說可以時會壓縮）
+  {
+    const st = structuredClone(b12.body.state); st.theme = 'light';
+    const mirror = docToRows(b12.body.state);
+    const body = JSON.stringify({ ...asDelta({ state: st, baseRev: b12.body.rev, baseWid: b12.body.state._wid }, mirror) });
+    const res = await fetch(`${BASE}/api/data`, { method: 'PUT', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', origin: BASE, cookie: jars.mom }, body: zlib.gzipSync(body) });
+    check('壓縮過的上傳可以收', res.status === 200, String(res.status) + ' ' + await res.text());
+    const res2 = await fetch(`${BASE}/api/data`, { method: 'PUT', headers: { 'content-type': 'application/json', 'content-encoding': 'gzip', origin: BASE, cookie: jars.mom }, body: 'not gzip' });
+    check('壞掉的壓縮上傳回 400 invalid gzip', res2.status === 400 && (await res2.json()).error === 'invalid gzip');
+    const r3 = await call('mom', 'GET', '/api/data');
+    check('壓縮上傳後讀回來是新的設定', r3.body.state?.theme === 'light' && r3.body.rev === b12.body.rev + 1);
+    const r4 = await call('mom', 'GET', `/api/data/changes?since=${b12.body.rev}&wid=${b12.body.state._wid}`);
+    check('changes 只回有改的列', r4.body.full === undefined && r4.body.rows.some(r => r[1] === 'theme') && r4.body.rows.length <= 6, JSON.stringify(r4.body.rows.map(r => r[1])));
+    const r5 = await call('mom', 'GET', `/api/data/changes?since=${b12.body.rev}&wid=nope`);
+    check('changes 遇到不認得的寫入編號就整份重給', r5.body.full === true);
+  }
 
   // 撤銷
   const extra = (await call('charlie', 'POST', '/api/admin/invites/new', { note: '要撤銷' })).body.invite.code;

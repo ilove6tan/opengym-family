@@ -1,0 +1,85 @@
+// 每人資料（一筆一列）的 D1 讀寫。介面跟 test/equiv.mjs 的記憶體版一樣，給 sync/commit.js 用
+import { rowId, TOP, ORDER } from '../../../shared/sync-rows.js';
+
+export function docStore(db, uid) {
+  return {
+    async meta() {
+      const r = await db.prepare('SELECT rev, wid, keys FROM docs WHERE user_id = ?').bind(uid).first();
+      return r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys) } : null;
+    },
+    async index() {
+      const { results } = await db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER).all();
+      return new Set(results.map(r => rowId(r.p, r.k)));
+    },
+    async rows(ids) {
+      const out = new Map();
+      if (!ids.length) return out;
+      // 一次查很多列：把 [p, k] 清單當 JSON 傳進去，用主鍵逐列找（不掃整份）
+      const pairs = JSON.stringify(ids.map(id => id.split('\u0000')));
+      const { results } = await db.prepare(
+        `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
+         JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
+         WHERE r.gone = 0`).bind(uid, pairs).all();
+      for (const r of results) out.set(rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp });
+      return out;
+    },
+    async listKeys(f) {
+      const { results } = await db.prepare('SELECT k FROM doc_rows WHERE user_id = ? AND p = ? AND gone = 0').bind(uid, f).all();
+      return results.map(r => r.k);
+    },
+    async maxStamp(exclude) {
+      const { results } = await db.prepare('SELECT p, k, stamp FROM doc_rows WHERE user_id = ? AND gone = 0 ORDER BY stamp DESC LIMIT ?')
+        .bind(uid, exclude.size + 1).all();
+      for (const r of results) if (!exclude.has(rowId(r.p, r.k))) return r.stamp;
+      return 0;
+    },
+  };
+}
+
+/**
+ * 寫入一次上傳的結果，整批一起成功或一起不算。
+ * 版本號有條件地更新（還是讀到的那個版本才寫）；每一列都要「這次的寫入編號已經寫進去」才寫，
+ * 所以兩支手機同時上傳時，只有先到的那批會生效。回傳 true＝寫入成功、false＝被別人搶先
+ */
+export async function writeDoc(db, uid, oldMeta, writes, now) {
+  const { meta, rows } = writes;
+  const stmts = [];
+  stmts.push(oldMeta
+    ? db.prepare('UPDATE docs SET rev = ?, wid = ?, keys = ?, updated = ? WHERE user_id = ? AND rev = ? AND wid = ?')
+      .bind(meta.rev, meta.wid, JSON.stringify(meta.keys), now, uid, oldMeta.rev, oldMeta.wid)
+    : db.prepare('INSERT INTO docs (user_id, rev, wid, keys, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING')
+      .bind(uid, meta.rev, meta.wid, JSON.stringify(meta.keys), now));
+  for (const r of rows) {
+    stmts.push(db.prepare(
+      `INSERT INTO doc_rows (user_id, p, k, rev, gone, h, stamp, data)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM docs WHERE user_id = ?1 AND wid = ?9)
+       ON CONFLICT(user_id, p, k) DO UPDATE SET rev = excluded.rev, gone = excluded.gone, h = excluded.h, stamp = excluded.stamp, data = excluded.data`)
+      .bind(uid, r.p, r.k, meta.rev, r.text === null ? 1 : 0, r.h, r.stamp, r.text, meta.wid));
+  }
+  const res = await db.batch(stmts);
+  return res[0].meta.changes === 1;
+}
+
+/** 從某個版本之後改過的列（含刪除），照（版本、p、k）排序分頁；since=0 時不給刪除紀錄 */
+export async function changedRows(db, uid, { since, upto, after, limit }) {
+  const cur = after || [since, '', ''];
+  const { results } = await db.prepare(
+    `SELECT p, k, rev, gone, data FROM doc_rows
+     WHERE user_id = ?1 AND rev > ?2 AND rev <= ?3 AND (rev, p, k) > (?4, ?5, ?6) ${since === 0 ? 'AND gone = 0' : ''}
+     ORDER BY rev, p, k LIMIT ?7`).bind(uid, since, upto, cur[0], cur[1], cur[2], limit + 1).all();
+  const more = results.length > limit;
+  const page = more ? results.slice(0, limit) : results;
+  return { rows: page, more, last: page.length ? [page.at(-1).rev, page.at(-1).p, page.at(-1).k] : null };
+}
+
+/** 整份資料目前還在的列（GET /api/data 用） */
+export async function allRows(db, uid) {
+  const { results } = await db.prepare('SELECT p, k, data FROM doc_rows WHERE user_id = ? AND gone = 0').bind(uid).all();
+  return results;
+}
+
+/** 原版 notePull：最後下載時間最多 10 分鐘記一次 */
+export const PULL_NOTE_MS = 10 * 60 * 1000;
+export async function notePull(db, uid, now) {
+  await db.prepare('UPDATE docs SET pulled = ? WHERE user_id = ? AND (pulled IS NULL OR pulled <= ?)').bind(now, uid, now - PULL_NOTE_MS).run();
+}

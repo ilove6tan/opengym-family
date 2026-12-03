@@ -6,8 +6,9 @@ import { csrfOk } from './csrf.js';
 import { cookieToken, sessionUser } from './session.js';
 import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
+import { dataRoutes } from './routes/data.js';
 
-const routes = { ...authRoutes, ...adminRoutes };
+const routes = { ...authRoutes, ...adminRoutes, ...dataRoutes };
 
 async function handleApi(req, env) {
   let cfg;
