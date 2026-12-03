@@ -1,0 +1,218 @@
+[
+  {
+    "step": "A0 第一個帳號註冊（自動成為管理員）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "Charlie測試",
+        "password": "baseline-test-pass-01"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "BfKosFGFqhn3FwO3",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "A1 密碼錯誤登入要被擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/password",
+      "body": {
+        "name": "Charlie測試",
+        "password": "wrong-password-xx"
+      }
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "wrong name or password",
+        "code": "bad-credentials"
+      }
+    }
+  },
+  {
+    "step": "A2 正確密碼登入",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/password",
+      "body": {
+        "name": "Charlie測試",
+        "password": "baseline-test-pass-01"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "BfKosFGFqhn3FwO3",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "A3 讀自己的帳號（應該是管理員）",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "BfKosFGFqhn3FwO3",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "A4 發邀請碼給爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "body": {
+        "note": "爸"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invite": {
+          "code": "B25B15882AD9C70E",
+          "note": "爸",
+          "createdBy": "BfKosFGFqhn3FwO3",
+          "created": "2026-12-03T10:23:49.735Z"
+        }
+      }
+    }
+  },
+  {
+    "step": "A4 發邀請碼給媽",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "body": {
+        "note": "媽"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invite": {
+          "code": "2B6595BB2F847F74",
+          "note": "媽",
+          "createdBy": "BfKosFGFqhn3FwO3",
+          "created": "2026-12-03T10:23:49.738Z"
+        }
+      }
+    }
+  },
+  {
+    "step": "A4 發邀請碼給女朋友",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "body": {
+        "note": "女朋友"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invite": {
+          "code": "C6EEB81B01A65D46",
+          "note": "女朋友",
+          "createdBy": "BfKosFGFqhn3FwO3",
+          "created": "2026-12-03T10:23:49.741Z"
+        }
+      }
+    }
+  },
+  {
+    "step": "A4 發邀請碼給同名測試",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "body": {
+        "note": "同名測試"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invite": {
+          "code": "C7421200FED5B06E",
+          "note": "同名測試",
+          "createdBy": "BfKosFGFqhn3FwO3",
+          "created": "2026-12-03T10:23:49.743Z"
+        }
+      }
+    }
+  },
+  {
+    "step": "A5 列出邀請碼",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/invites"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invites": [
+          {
+            "code": "B25B15882AD9C70E",
+            "note": "爸",
+            "createdBy": "BfKosFGFqhn3FwO3",
+            "created": "2026-12-03T10:23:49.735Z",
+            "usedByName": null
+          },
+          {
+            "code": "2B6595BB2F847F74",
+            "note": "媽",
+            "createdBy": "BfKosFGFqhn3FwO3",
+            "created": "2026-12-03T10:23:49.738Z",
+            "usedByName": null
+          },
+          {
+            "code": "C6EEB81B01A65D46",
+            "note": "女朋友",
+            "createdBy": "BfKosFGFqhn3FwO3",
+            "created": "2026-12-03T10:23:49.741Z",
+            "usedByName": null
+          },
+          {
+            "code": "C7421200FED5B06E",
+            "note": "同名測試",
+            "createdBy": "BfKosFGFqhn3FwO3",
+            "created": "2026-12-03T10:23:49.743Z",
+            "usedByName": null
+          }
+        ],
+        "invite_only": false
+      }
+    }
+  }
+]

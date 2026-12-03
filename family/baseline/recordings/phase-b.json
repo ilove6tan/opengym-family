@@ -1,0 +1,2613 @@
+[
+  {
+    "step": "B1 沒有邀請碼註冊要被擋",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "路人測試",
+        "password": "baseline-test-pass-01"
+      }
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "a valid invite code is required",
+        "code": "invite"
+      }
+    }
+  },
+  {
+    "step": "B2 爸用邀請碼註冊",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "爸測試",
+        "password": "baseline-test-pass-01",
+        "code": "B25B15882AD9C70E"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "VeyUV5ByQO7spfnn",
+          "name": "爸測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "B2 媽用邀請碼註冊",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "媽測試",
+        "password": "baseline-test-pass-01",
+        "code": "2B6595BB2F847F74"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "8yCHNcgbFwDHy-J9",
+          "name": "媽測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "B2 女朋友用邀請碼註冊",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "女友測試",
+        "password": "baseline-test-pass-01",
+        "code": "C6EEB81B01A65D46"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "IBazsM5hlaFwGQnj",
+          "name": "女友測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "B3 用過的邀請碼要被擋",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "路人二測試",
+        "password": "baseline-test-pass-01",
+        "code": "B25B15882AD9C70E"
+      }
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "a valid invite code is required",
+        "code": "invite"
+      }
+    }
+  },
+  {
+    "step": "B4 同名註冊要被擋",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/register/password",
+      "body": {
+        "name": "媽測試",
+        "password": "baseline-test-pass-01",
+        "code": "C7421200FED5B06E"
+      }
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "another profile already signs in with this name",
+        "code": "name-taken"
+      }
+    }
+  },
+  {
+    "step": "B5 媽讀自己的帳號（不是管理員）",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "8yCHNcgbFwDHy-J9",
+          "name": "媽測試",
+          "admin": false
+        }
+      }
+    }
+  },
+  {
+    "step": "B6 媽不能用管理員功能",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/invites/new",
+      "body": {
+        "note": "偷發"
+      }
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    }
+  },
+  {
+    "step": "B7 媽第一次讀資料（空的、版本 0）",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": null,
+        "rev": 0
+      }
+    }
+  },
+  {
+    "step": "B8 媽第一次上傳資料（版本 0 → 1）",
+    "who": "mom",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data",
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686
+          }
+        },
+        "baseRev": 0
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "ts": null,
+        "rev": 1,
+        "wid": "5f98fd13932f8131"
+      }
+    }
+  },
+  {
+    "step": "B9 媽讀版本號",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/data/rev"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "rev": 1,
+        "wid": "5f98fd13932f8131"
+      }
+    }
+  },
+  {
+    "step": "B10 舊版本上傳要回衝突並附最新資料",
+    "who": "mom",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data",
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686
+          }
+        },
+        "baseRev": 0
+      }
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "conflict",
+        "rev": 1,
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686
+          },
+          "_rev": 1,
+          "_wids": [],
+          "_wid": "5f98fd13932f8131"
+        }
+      }
+    }
+  },
+  {
+    "step": "B11 空資料上傳要被擋",
+    "who": "mom",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data",
+      "body": {
+        "state": {},
+        "baseRev": 1
+      }
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "state required"
+      }
+    }
+  },
+  {
+    "step": "B12 媽讀回資料，不能有 Charlie 的訓練",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686
+          },
+          "_rev": 1,
+          "_wids": [],
+          "_wid": "5f98fd13932f8131"
+        },
+        "rev": 1
+      }
+    }
+  },
+  {
+    "step": "B13 Charlie 登入",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/login/password",
+      "body": {
+        "name": "Charlie測試",
+        "password": "baseline-test-pass-01"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "BfKosFGFqhn3FwO3",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      }
+    }
+  },
+  {
+    "step": "B14 未連線前，媽看不到教練功能資料",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=BfKosFGFqhn3FwO3"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such member",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "B15 管理員把自己設成自由教練",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/trainer",
+      "body": {
+        "id": "BfKosFGFqhn3FwO3",
+        "free": true
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "free": true
+      }
+    }
+  },
+  {
+    "step": "B16 Charlie 發教練碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes",
+      "body": {}
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "id": "k_Ak2ncYUBhL9a",
+        "code": "TR-SSCSC-6EDAU",
+        "link": "http://localhost:8080/#/settings/trainer?code=TR-SSCSC-6EDAU",
+        "expires": 1796898241268,
+        "maxUses": 1,
+        "gymId": null
+      }
+    }
+  },
+  {
+    "step": "B17 媽輸入教練碼看說明",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code",
+      "body": {
+        "code": "TR-SSCSC-6EDAU"
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "kind": "trainer",
+        "trainer": {
+          "id": "BfKosFGFqhn3FwO3",
+          "name": "Charlie測試"
+        },
+        "gym": null,
+        "leadMode": "row",
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "leadDefaults": null,
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "expires": 1796898241268
+      }
+    }
+  },
+  {
+    "step": "B18 媽同意連線（課表可直接改）",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect",
+      "body": {
+        "code": "TR-SSCSC-6EDAU",
+        "scopes": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "view"
+        },
+        "consent": {
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677"
+        }
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "gr_7s1sQzWykQlV",
+        "status": "pending",
+        "leadId": null
+      }
+    }
+  },
+  {
+    "step": "B19 Charlie 看待確認的請求",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "canInviteFree": true,
+        "gyms": [],
+        "codes": [],
+        "requests": [
+          {
+            "id": "gr_7s1sQzWykQlV",
+            "member": {
+              "id": "8yCHNcgbFwDHy-J9",
+              "name": "媽測試"
+            },
+            "gym": null,
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "view",
+              "measurements": "off",
+              "photos": "off",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "created": 1796293441272
+          }
+        ],
+        "members": []
+      }
+    }
+  },
+  {
+    "step": "B20 Charlie 確認連線",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer",
+      "body": {
+        "id": "gr_7s1sQzWykQlV",
+        "accept": true
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "active"
+      }
+    }
+  },
+  {
+    "step": "B21 Charlie 看家人清單",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/members"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "today": "2026-12-03",
+        "members": [
+          {
+            "grantId": "gr_7s1sQzWykQlV",
+            "member": {
+              "id": "8yCHNcgbFwDHy-J9",
+              "name": "媽測試"
+            },
+            "gym": null,
+            "levels": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "view",
+              "measurements": "off",
+              "photos": "off",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "paused": null,
+            "since": 1796293441272,
+            "summary": {
+              "shares": [
+                "metrics",
+                "workouts",
+                "plans",
+                "bodyweight"
+              ],
+              "flags": [
+                {
+                  "kind": "missed",
+                  "n": 3,
+                  "days": [
+                    "2026-12-02",
+                    "2026-11-30",
+                    "2026-11-27"
+                  ]
+                }
+              ],
+              "lastWorkout": null,
+              "streak": 0,
+              "week": {
+                "done": 0,
+                "planned": 3
+              },
+              "perWeek": 0,
+              "idleDays": null,
+              "unit": "kg"
+            },
+            "exNames": []
+          }
+        ],
+        "requests": 0,
+        "leads": []
+      }
+    }
+  },
+  {
+    "step": "B22 Charlie 看媽的資料",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=8yCHNcgbFwDHy-J9"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "member": {
+          "id": "8yCHNcgbFwDHy-J9",
+          "name": "媽測試"
+        },
+        "today": "2026-12-03",
+        "levels": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "grants": [
+          {
+            "id": "gr_7s1sQzWykQlV",
+            "kind": "trainer",
+            "gym": null,
+            "since": 1796293441272,
+            "paused": null
+          }
+        ],
+        "shared": [
+          "metrics",
+          "workouts",
+          "plans",
+          "bodyweight"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts",
+            "plans",
+            "bodyweight"
+          ],
+          "flags": [
+            {
+              "kind": "missed",
+              "n": 3,
+              "days": [
+                "2026-12-02",
+                "2026-11-30",
+                "2026-11-27"
+              ]
+            }
+          ],
+          "lastWorkout": null,
+          "streak": 0,
+          "week": {
+            "done": 0,
+            "planned": 3
+          },
+          "perWeek": 0,
+          "idleDays": null,
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-12",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-19",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 0,
+                "volume": 0
+              }
+            ],
+            "lifts": []
+          }
+        },
+        "workouts": {
+          "list": [],
+          "next": null
+        },
+        "plans": {
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "weekStart": 1
+        },
+        "bodyweight": {
+          "entries": []
+        },
+        "customEx": [],
+        "comments": [],
+        "suggestions": [],
+        "changes": [],
+        "pending": 0
+      }
+    }
+  },
+  {
+    "step": "B23 Charlie 幫媽加一份課表",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops",
+      "body": {
+        "memberId": "8yCHNcgbFwDHy-J9",
+        "ops": [
+          {
+            "op": "routine.put",
+            "routine": {
+              "name": "媽的週三課表",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          }
+        ]
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "applied": 1,
+        "suggested": 0,
+        "refused": 0,
+        "undoId": "u_LPeQ1frHaq4",
+        "suggestionId": null
+      }
+    }
+  },
+  {
+    "step": "B24 媽讀回資料，要看到新課表",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "name": "媽的週三課表",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "id": "tr_e70171ea3174",
+              "_by": {
+                "kind": "trainer",
+                "id": "BfKosFGFqhn3FwO3",
+                "name": "Charlie測試",
+                "at": 1796293441295
+              },
+              "_ts": 1796293441295
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686
+          },
+          "_rev": 2,
+          "_wids": [
+            "5f98fd13932f8131"
+          ],
+          "_wid": "964bf549ea8d2dec",
+          "_ts": 1796293441295
+        },
+        "rev": 2
+      }
+    }
+  },
+  {
+    "step": "B25 女朋友沒連線，看不到媽的資料",
+    "who": "gf",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=8yCHNcgbFwDHy-J9"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such member",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "B26 媽建立個人金鑰",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/tokens",
+      "body": {
+        "name": "AI 助理測試",
+        "scopes": {
+          "workouts": "view",
+          "plans": "apply"
+        }
+      }
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "token": "［已遮蔽］",
+        "tokens": [
+          {
+            "id": "t_aaa6167f07f2",
+            "name": "AI 助理測試",
+            "hint": "7BWATW",
+            "scopes": {
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "off",
+              "measurements": "off",
+              "notes": "off"
+            },
+            "created": 1796293441302,
+            "exp": 1804069441302,
+            "used": null
+          }
+        ],
+        "id": "t_aaa6167f07f2"
+      }
+    }
+  },
+  {
+    "step": "B27 用金鑰讀自己的資料",
+    "who": "mom-token",
+    "req": {
+      "method": "GET",
+      "path": "/api/token/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "name": "媽的週三課表",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "id": "tr_e70171ea3174",
+              "_by": {
+                "kind": "trainer",
+                "id": "BfKosFGFqhn3FwO3",
+                "name": "Charlie測試",
+                "at": 1796293441295
+              },
+              "_ts": 1796293441295
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "_rev": 2,
+          "_wids": [
+            "5f98fd13932f8131"
+          ],
+          "_wid": "964bf549ea8d2dec",
+          "_ts": 1796293441295
+        },
+        "rev": 2,
+        "wid": "964bf549ea8d2dec"
+      }
+    }
+  },
+  {
+    "step": "B28 沒帶金鑰要被擋",
+    "who": "mom-token",
+    "req": {
+      "method": "GET",
+      "path": "/api/token/data"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "token not accepted",
+        "code": "token-invalid"
+      }
+    }
+  }
+]
