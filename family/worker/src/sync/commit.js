@@ -33,9 +33,9 @@ const bad = (status, body) => { throw new SyncError(status, body); };
 
 /**
  * store（資料庫的介面，測試用記憶體版、上線用 D1 版）：
- *   meta()            → { rev, wid, keys } 或 null（還沒有資料）
- *   index()           → Set(列編號)：最上層和順序列（p 是 '$' 或 '#'）中還在的
- *   rows(ids)         → Map(列編號 → { text, h, stamp })，只回還在的
+ *   load(ids)         → { meta: { rev, wid, keys } 或 null, index: Set(還在的最上層和順序列編號), rows: Map(列編號 → { text, h, stamp }) }
+ *                       一趟讀完；rows 只回 ids 裡還在的
+ *   rows(ids)         → 同上的 rows，另外再讀幾列時用
  *   listKeys(f)       → 清單 f 還在的項目鍵
  *   maxStamp(exclude) → 還在的列中、不在 exclude 裡的最大時間戳（沒有就 0）
  * 回 { body: 回給手機的答案, writes: { meta, rows: [{p,k,text|null,h,stamp}] } }
@@ -72,17 +72,22 @@ export async function commitDelta(store, body, { now = Date.now(), newWid }) {
     overlay.set(id, { p: r[0], k: r[1], text: null, value: undefined, h0: r[2] ?? null });
   }
 
-  // 3. 衝突：手機讀的版本不是現在的版本
-  const meta = await store.meta();
+  // 3. 一趟把要用的都讀進來（每跟資料庫來回一趟都有固定的計算成本）
+  //    清單只有「項目有增減或順序列有改」時才要核對順序和項目，改既有的一筆不會改變有哪些項目
+  const needIds = NEED.map(k => rowId(TOP, k));
+  const touchedLists = new Set();
+  for (const o of overlay.values()) {
+    if (o.p === ORDER) touchedLists.add(o.k);
+    else if (o.p !== TOP && (o.text === null || o.h0 === null)) touchedLists.add(o.p);
+  }
+  const { meta, index, rows: cur } = await store.load([...new Set([...overlay.keys(), ...needIds, ...[...touchedLists].map(f => rowId(ORDER, f))])]);
+
+  // 衝突：手機讀的版本不是現在的版本
   const curRev = meta?.rev || 0;
   const conflict = code => bad(409, { error: 'conflict', ...(code ? { code } : {}), rev: curRev, ...(meta?.wid ? { wid: meta.wid } : {}) });
   if (body.baseRev !== curRev || (typeof body.baseWid === 'string' && meta?.wid && body.baseWid !== meta.wid)) conflict();
 
   // 4. 手機以為的舊版要跟伺服器存的一樣（指紋），不然回衝突要它整份重抓
-  const index = await store.index();
-  const needIds = NEED.map(k => rowId(TOP, k));
-  const touchedLists = new Set([...overlay.values()].filter(o => o.p !== TOP).map(o => (o.p === ORDER ? o.k : o.p)));
-  const cur = await store.rows([...new Set([...overlay.keys(), ...needIds, ...[...touchedLists].map(f => rowId(ORDER, f))])]);
   for (const [id, o] of overlay) {
     const stored = cur.get(id);
     if ((stored ? stored.h : null) !== o.h0) conflict('drift');

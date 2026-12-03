@@ -9,7 +9,7 @@ import { docStore, writeDoc, changedRows, allRows, notePull } from '../store/doc
 import { commitDelta, SyncError } from '../sync/commit.js';
 import { rowsToText, rowId, TOP } from '../../../shared/sync-rows.js';
 
-const PAGE_ROWS = 200;   // 每頁最多幾列（A6 實機量完再調）
+const PAGE_ROWS = 100;   // 每頁最多幾列：200 列實機量到 7～9 毫秒，太接近 10 毫秒（2026-12-03）
 const raw = (code, text) => new Response(text, { status: code, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 const int = v => (/^\d{1,15}$/.test(v || '') ? Number(v) : null);
 

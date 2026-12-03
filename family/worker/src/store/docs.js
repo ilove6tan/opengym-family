@@ -2,27 +2,24 @@
 import { rowId, TOP, ORDER } from '../../../shared/sync-rows.js';
 
 export function docStore(db, uid) {
+  const metaQ = () => db.prepare('SELECT rev, wid, keys FROM docs WHERE user_id = ?').bind(uid);
+  const indexQ = () => db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER);
+  // 一次查很多列：把 [p, k] 清單當 JSON 傳進去，用主鍵逐列找（不掃整份）
+  const rowsQ = ids => db.prepare(
+    `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
+     JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
+     WHERE r.gone = 0`).bind(uid, JSON.stringify(ids.map(id => id.split('\u0000'))));
+  const toMeta = r => (r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys) } : null);
+  const toRows = results => new Map(results.map(r => [rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp }]));
   return {
-    async meta() {
-      const r = await db.prepare('SELECT rev, wid, keys FROM docs WHERE user_id = ?').bind(uid).first();
-      return r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys) } : null;
+    // 上傳用：版本、索引、要用的列，一趟讀完
+    async load(ids) {
+      const [m, ix, rs] = await db.batch([metaQ(), indexQ(), rowsQ(ids)]);
+      return { meta: toMeta(m.results[0]), index: new Set(ix.results.map(r => rowId(r.p, r.k))), rows: toRows(rs.results) };
     },
-    async index() {
-      const { results } = await db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER).all();
-      return new Set(results.map(r => rowId(r.p, r.k)));
-    },
-    async rows(ids) {
-      const out = new Map();
-      if (!ids.length) return out;
-      // 一次查很多列：把 [p, k] 清單當 JSON 傳進去，用主鍵逐列找（不掃整份）
-      const pairs = JSON.stringify(ids.map(id => id.split('\u0000')));
-      const { results } = await db.prepare(
-        `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
-         JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
-         WHERE r.gone = 0`).bind(uid, pairs).all();
-      for (const r of results) out.set(rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp });
-      return out;
-    },
+    async meta() { return toMeta(await metaQ().first()); },
+    async index() { return new Set((await indexQ().all()).results.map(r => rowId(r.p, r.k))); },
+    async rows(ids) { return ids.length ? toRows((await rowsQ(ids).all()).results) : new Map(); },
     async listKeys(f) {
       const { results } = await db.prepare('SELECT k FROM doc_rows WHERE user_id = ? AND p = ? AND gone = 0').bind(uid, f).all();
       return results.map(r => r.k);

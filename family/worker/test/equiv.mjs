@@ -54,6 +54,7 @@ function refPut(curText, body, { wid, now }) {
 class MemStore {
   constructor() { this.meta_ = null; this.rows_ = new Map(); }
   async meta() { return this.meta_ && { ...this.meta_ }; }
+  async load(ids) { return { meta: await this.meta(), index: await this.index(), rows: await this.rows(ids) }; }
   async index() { return new Set([...this.rows_.values()].filter(r => r.p === TOP || r.p === ORDER).map(r => rowId(r.p, r.k))); }
   async rows(ids) { const m = new Map(); for (const id of ids) { const r = this.rows_.get(id); if (r) m.set(id, { text: r.text, h: r.h, stamp: r.stamp }); } return m; }
   async listKeys(f) { return [...this.rows_.values()].filter(r => r.p === f).map(r => r.k); }
