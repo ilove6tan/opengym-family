@@ -32,6 +32,18 @@ export function hashText(str) {
   return `${str.length}.${a.toString(36)}.${b.toString(36)}`;
 }
 
+/**
+ * 整份的總指紋：每列（含列編號）算一個數字加總。伺服器每次寫入只加減改到的列，手機把手上整份加一次比對，
+ * 對不上就是「上次對過的版本」壞了（指紋只擋手機有上傳的列，這個連沒上傳的列也擋）
+ */
+export function rowSig(p, k, text) {
+  const s = rowId(p, k) + '\u0001' + text;
+  let a = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) a = Math.imul(a ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return a;
+}
+export const sigOf = rows => { let x = 0; for (const r of rows) x = (x + rowSig(r.p, r.k, r.text)) >>> 0; return x; };
+
 /** 這個清單能不能一個項目一列：全是物件（favEx 是字串）、鍵不重複；不行就整個清單當一列，不猜 */
 export function splittable(f, v) {
   if (!(f in DEL_LISTS) || !Array.isArray(v) || !v.length) return false;

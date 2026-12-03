@@ -2,14 +2,14 @@
 import { rowId, TOP, ORDER } from '../../../shared/sync-rows.js';
 
 export function docStore(db, uid) {
-  const metaQ = () => db.prepare('SELECT rev, wid, keys FROM docs WHERE user_id = ?').bind(uid);
+  const metaQ = () => db.prepare('SELECT rev, wid, keys, sig FROM docs WHERE user_id = ?').bind(uid);
   const indexQ = () => db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER);
   // 一次查很多列：把 [p, k] 清單當 JSON 傳進去，用主鍵逐列找（不掃整份）
   const rowsQ = ids => db.prepare(
     `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
      JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
      WHERE r.gone = 0`).bind(uid, JSON.stringify(ids.map(id => id.split('\u0000'))));
-  const toMeta = r => (r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys) } : null);
+  const toMeta = r => (r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys), sig: r.sig } : null);
   const toRows = results => new Map(results.map(r => [rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp }]));
   return {
     // 上傳用：版本、索引、要用的列，一趟讀完
@@ -42,10 +42,10 @@ export async function writeDoc(db, uid, oldMeta, writes, now) {
   const { meta, rows } = writes;
   const stmts = [];
   stmts.push(oldMeta
-    ? db.prepare('UPDATE docs SET rev = ?, wid = ?, keys = ?, updated = ? WHERE user_id = ? AND rev = ? AND wid = ?')
-      .bind(meta.rev, meta.wid, JSON.stringify(meta.keys), now, uid, oldMeta.rev, oldMeta.wid)
-    : db.prepare('INSERT INTO docs (user_id, rev, wid, keys, updated) VALUES (?, ?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING')
-      .bind(uid, meta.rev, meta.wid, JSON.stringify(meta.keys), now));
+    ? db.prepare('UPDATE docs SET rev = ?, wid = ?, keys = ?, sig = ?, updated = ? WHERE user_id = ? AND rev = ? AND wid = ?')
+      .bind(meta.rev, meta.wid, JSON.stringify(meta.keys), meta.sig, now, uid, oldMeta.rev, oldMeta.wid)
+    : db.prepare('INSERT INTO docs (user_id, rev, wid, keys, sig, updated) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(user_id) DO NOTHING')
+      .bind(uid, meta.rev, meta.wid, JSON.stringify(meta.keys), meta.sig, now));
   for (const r of rows) {
     stmts.push(db.prepare(
       `INSERT INTO doc_rows (user_id, p, k, rev, gone, h, stamp, data)

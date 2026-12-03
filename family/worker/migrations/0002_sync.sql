@@ -5,6 +5,7 @@ CREATE TABLE docs (
   rev     INTEGER NOT NULL,
   wid     TEXT NOT NULL,
   keys    TEXT NOT NULL,            -- 最上層欄位順序（JSON 陣列）
+  sig     INTEGER NOT NULL DEFAULT 0, -- 整份的總指紋（sync-rows.js rowSig 加總），手機用來檢查自己那份沒壞
   updated INTEGER NOT NULL,         -- 最後上傳時間（毫秒）
   pulled  INTEGER                   -- 最後下載時間（毫秒，原版 lastPull，最多 10 分鐘記一次）
 );

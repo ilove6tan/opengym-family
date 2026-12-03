@@ -58,7 +58,7 @@ export const dataRoutes = {
     if (!after) await notePull(ctx.db, user.id, Date.now());
     // 內容已經是 JSON 文字，直接接起來，不重新解析
     const rows = page.rows.map(r => '[' + JSON.stringify(r.p) + ',' + JSON.stringify(r.k) + ',' + (r.gone ? 'null' : JSON.stringify(r.data)) + ']');
-    const head = { rev: meta.rev, wid: meta.wid, since, upto, ...(since === 0 ? { full: true } : {}), keys: meta.keys, ...(page.more ? { next: page.last } : {}) };
+    const head = { rev: meta.rev, wid: meta.wid, sig: meta.sig, since, upto, ...(since === 0 ? { full: true } : {}), keys: meta.keys, ...(page.more ? { next: page.last } : {}) };
     return raw(200, JSON.stringify(head).slice(0, -1) + ',"rows":[' + rows.join(',') + ']}');
   },
 

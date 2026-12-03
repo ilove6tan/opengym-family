@@ -8,7 +8,7 @@
 // 防什麼：手機的「上次對過的版本」跟伺服器不同（指紋對不上）、清單順序和項目對不上 → 回衝突要手機整份重抓。
 // 抓不到什麼：原版規則本身的對錯（我們照搬）。
 import { DEL_LISTS, mergeDeletions, mergeEdits, mergeChallenges } from '../../../../api/sync-stamps.js';
-import { TOP, ORDER, rowId, hashText, rowStamp } from '../../../shared/sync-rows.js';
+import { rowSig, TOP, ORDER, rowId, hashText, rowStamp } from '../../../shared/sync-rows.js';
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const list = v => (Array.isArray(v) ? v : []);
@@ -231,9 +231,12 @@ export async function commitDelta(store, body, { now = Date.now(), newWid }) {
     if (proposed.get(k) !== text) sync.push([TOP, k, text]);
   }
   const writes = [];
+  let sig = meta?.sig || 0;
   for (const [id, f] of final) {
     const stored = cur.get(id);
     if ((stored ? stored.text : null) === f.text) continue;
+    if (stored) sig = (sig - rowSig(f.p, f.k, stored.text)) >>> 0;
+    if (f.text !== null) sig = (sig + rowSig(f.p, f.k, f.text)) >>> 0;
     if (f.text === null) { if (stored) writes.push({ p: f.p, k: f.k, text: null, h: null, stamp: 0 }); continue; }
     writes.push({ p: f.p, k: f.k, text: f.text, h: hashText(f.text), stamp: rowStamp(f.p, f.k, f.value) });
   }
@@ -242,9 +245,9 @@ export async function commitDelta(store, body, { now = Date.now(), newWid }) {
     body: {
       ok: true, ts: N._ts || null, rev: curRev + 1, wid: newWid,
       // 給手機更新「上次對過的版本」：伺服器改過、跟手機送來的不一樣的列，和最後的欄位順序
-      sync: { rows: sync, ...(keysChanged ? { keys: finalKeys } : {}) },
+      sync: { rows: sync, sig, ...(keysChanged ? { keys: finalKeys } : {}) },
     },
-    writes: { meta: { rev: curRev + 1, wid: newWid, keys: finalKeys }, rows: writes },
+    writes: { meta: { rev: curRev + 1, wid: newWid, keys: finalKeys, sig }, rows: writes },
     base: meta,
   };
 }

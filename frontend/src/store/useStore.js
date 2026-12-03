@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { unlink as unlinkNutrition } from '../lib/sister-nutrition.js'
 import { api, setRemoteAuth } from '../lib/api.js'
+// 家庭版（D16）：同步改成只送、只拿差異，原版同步邏輯不動
+import { syncApi } from '../lib/sync-mirror.js'
 import { localTZ } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { registerCustom, healCustomEx } from '../lib/exercises.js'
@@ -897,14 +899,14 @@ export const useStore = create((set, get) => {
       // gets the same push plain right away, and plain for the rest of the run.
       const gzip = !noGzip && !!get().config?.gzip_body
       let r
-      try { r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body), gzip }) }
+      try { r = await syncApi(get().user?.id, '/api/data', { method: 'PUT', body: JSON.stringify(body), gzip }) }
       catch (e) {
         // An older server reads the gzip bytes as JSON and says `invalid json`; a proxy that
         // broke them on the way gets `invalid gzip`; 415 is an encoding it does not take.
         const refusedGzip = e?.status === 415 || (e?.status === 400 && /^invalid (json|gzip)$/.test(e?.data?.error || ''))
         if (!gzip || !refusedGzip) throw e
         noGzip = true
-        r = await api('/api/data', { method: 'PUT', body: JSON.stringify(body) })
+        r = await syncApi(get().user?.id, '/api/data', { method: 'PUT', body: JSON.stringify(body) })
       }
       // Answered for an account or a server this device has left: none of it is this copy's.
       if (!isCurrent(tok)) return
@@ -1361,7 +1363,7 @@ export const useStore = create((set, get) => {
     const sameAccount = owedMark ? !!owedMark.rejoined : rejoined
     if (owedMark?.alwaysAsk) alwaysAsk = true
     let res
-    try { res = await api('/api/data') }
+    try { res = await syncApi(get().user?.id, '/api/data') }
     catch (e) {
       if (gone()) return STALE
       failed(e)
@@ -1384,7 +1386,7 @@ export const useStore = create((set, get) => {
     // the server's, so the next pull still brings in what changed.
     const reread = async () => {
       if (!asked) return
-      try { const r = await api('/api/data'); if (r && r.state) ({ state, rev } = r) } catch { /* the first read */ }
+      try { const r = await syncApi(get().user?.id, '/api/data'); if (r && r.state) ({ state, rev } = r) } catch { /* the first read */ }
     }
     const takeServer = () => {
       const copy = sanitizeAccent(Object.assign(clone(DEF), state))
@@ -1678,7 +1680,7 @@ export const useStore = create((set, get) => {
       get().replaceState(S, !!get().user)
       if (!get().user) return Promise.resolve()
       const tok = currentSession()
-      return api('/api/data').then(res => {
+      return syncApi(get().user?.id, '/api/data').then(res => {
         if (!isCurrent(tok)) return
         const now = get().S
         if (!res?.state || now.resetAt !== S.resetAt) return
@@ -1703,7 +1705,7 @@ export const useStore = create((set, get) => {
       }
       let res
       const tok = currentSession()
-      try { res = await api('/api/data') } catch { return null }
+      try { res = await syncApi(get().user?.id, '/api/data') } catch { return null }
       if (!isCurrent(tok)) return null
       const state = res?.state
       importRead = { uid: get().user?.id, state: state || null, rev: res?.rev ?? null }
@@ -1925,7 +1927,7 @@ export const useStore = create((set, get) => {
           if (pushTm) { clearTimeout(pushTm); pushTm = null; await get().pushState() }
           else if (pushing) await pushing
           if (!isCurrent(tok)) return
-          const res = await api('/api/data')
+          const res = await syncApi(get().user?.id, '/api/data')
           // Read for an account or a server this device has left: dropped, whatever it holds.
           if (!isCurrent(tok)) return
           lastCheck = Date.now()
