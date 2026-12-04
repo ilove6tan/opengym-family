@@ -60,7 +60,7 @@ if (mode === 'prep') {
     if (r.status !== 200) throw new Error('放資料失敗 ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 200));
     st.docs[who] = S; st.revs[who] = r.body.rev;
     const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
-    const s = await call(who, 'POST', '/api/push/subscribe', { subscription: { endpoint: BASE + '/api/push/test?who=' + who, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } }, deviceId: 'trial-' + who + '-dev' });
+    const s = await call(who, 'POST', '/api/push/subscribe', { subscription: { endpoint: (process.env.PUSH_TO || BASE) + '/api/push/test?who=' + who, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } }, deviceId: 'trial-' + who + '-dev' });
     if (s.status !== 200) throw new Error('訂閱失敗 ' + JSON.stringify(s.body));
   }
   st.jar = jar;
@@ -72,7 +72,7 @@ if (mode === 'prep') {
   // 訂閱指回測試站自己，Cloudflare 偶爾回 404 被當成失效刪掉：每次跑之前補回來
   for (const who of WHO) {
     const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
-    await call(who, 'POST', '/api/push/subscribe', { subscription: { endpoint: BASE + '/api/push/test?who=' + who, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } }, deviceId: 'trial-' + who + '-dev' });
+    await call(who, 'POST', '/api/push/subscribe', { subscription: { endpoint: (process.env.PUSH_TO || BASE) + '/api/push/test?who=' + who, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } }, deviceId: 'trial-' + who + '-dev' });
   }
   const M = Number(process.env.MINUTES) || 8;
   for (let m = 0; m < M; m++) {

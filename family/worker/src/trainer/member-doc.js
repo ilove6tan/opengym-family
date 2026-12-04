@@ -171,14 +171,16 @@ export async function readForReminder(db, uid, fields = REMINDER_FIELDS) {
   const [m, rs, ws] = await db.batch([
     db.prepare('SELECT keys FROM docs WHERE user_id = ?').bind(uid),
     // 訓練紀錄以外的列照常讀；同步記帳的 edited、deleted 不讀（每筆紀錄一項、會一直變大，原版判斷程式完全沒用到）
-    db.prepare(`SELECT p, k, h, NULL AS lite, data FROM doc_rows WHERE user_id = ?1 AND gone = 0 AND p <> 'workouts' AND NOT (p = '${ORDER}' AND k = 'workouts')
+    // 「p < 或 p >」不寫「p <>」：前者兩段直接跳過全部訓練列，後者把訓練列也翻過再丟（5 年份每次多翻 780 列）；+gone 同 docs.js indexQ
+    db.prepare(`SELECT p, k, h, NULL AS lite, data FROM doc_rows WHERE user_id = ?1 AND +gone = 0 AND (p < 'workouts' OR p > 'workouts') AND NOT (p = '${ORDER}' AND k = 'workouts')
                   AND NOT (p = '${TOP}' AND k IN ('edited', 'deleted'))`).bind(uid),
     // 訓練紀錄：照順序列的順序，在資料庫裡串成一整串（程式只解析一次，不用一筆一筆拼）
+    // CROSS JOIN：強制照順序逐筆用主鍵拿。寫逗號或 JOIN 時 D1 沒資料統計，每一筆都把全部訓練翻一遍（12-04 實測 5 年份一次 61.8 萬列）
     db.prepare(
       `SELECT json_group_array(json(CASE WHEN r.lite IS NOT NULL THEN ${pick} ELSE r.data END)) AS list, COUNT(*) AS n,
               (SELECT json_array_length(data) FROM doc_rows WHERE user_id = ?1 AND p = '${ORDER}' AND k = 'workouts' AND gone = 0) AS want
-         FROM (SELECT r.lite, r.data FROM doc_rows o0, json_each(o0.data) o
-                 JOIN doc_rows r ON r.user_id = ?1 AND r.p = 'workouts' AND r.k = o.value AND r.gone = 0
+         FROM (SELECT r.lite, r.data FROM doc_rows o0 CROSS JOIN json_each(o0.data) o
+                 CROSS JOIN doc_rows r ON r.user_id = ?1 AND r.p = 'workouts' AND r.k = o.value AND r.gone = 0
                 WHERE o0.user_id = ?1 AND o0.p = '${ORDER}' AND o0.k = 'workouts' AND o0.gone = 0
                 ORDER BY o.key) r`).bind(uid, JSON.stringify(fields)),
   ]);

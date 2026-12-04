@@ -3,6 +3,7 @@
 //    Cloudflare 沒有一直開著的伺服器；盒子裡記「每台裝置一個倒數」（最多 5 個，超過刪最舊的），鬧鐘設在最早到期的那個
 // 2. 每分鐘巡一次時，這個人可能要寄提醒，就在他的盒子裡讀資料、判斷、寄出（ticks.js userTick），每人各算各的計算時間
 // 原版重開伺服器會丟掉倒數；這裡盒子存在硬碟上，不會丟（比原版多保住，不算行為不同：原版註解說那是限制）
+import { meteredEnv } from '../d1-meter.js';
 import { configOf } from '../config.js';
 import { restTimerPush } from '../../../../api/push-messages.js';
 import { sendPush } from './send.js';
@@ -12,7 +13,7 @@ const MAX_REST_TIMERS_PER_USER = 5;
 
 // 用一般類別加 fetch 收訊息（不用 cloudflare:workers 的 RPC 寫法），Node 跑的檢查才載得進這支程式
 export class PushBox {
-  constructor(state, env) { this.ctx = state; this.env = env; }
+  constructor(state, env) { this.ctx = state; this.env = meteredEnv(env); }
   async fetch(req) {
     const { op, args = [] } = await req.json();
     if (!['tick', 'schedule', 'cancel', 'pending'].includes(op)) return new Response('bad op', { status: 400 });

@@ -3,11 +3,14 @@ import { rowId, TOP, ORDER } from '../../../shared/sync-rows.js';
 
 export function docStore(db, uid) {
   const metaQ = () => db.prepare('SELECT rev, wid, keys, sig FROM docs WHERE user_id = ?').bind(uid);
-  const indexQ = () => db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER);
+  // +gone：叫 SQLite 不要拿 gone 挑索引，才會用主鍵（user_id, p）直接找那兩類；不加會用 doc_rows_stamp 把這個人每一列翻一遍
+  const indexQ = () => db.prepare("SELECT p, k FROM doc_rows WHERE user_id = ? AND +gone = 0 AND p IN (?, ?)").bind(uid, TOP, ORDER);
   // 一次查很多列：把 [p, k] 清單當 JSON 傳進去，用主鍵逐列找（不掃整份）
+  // 一定要 CROSS JOIN：SQLite 照寫的順序查（先清單、再用主鍵拿）。寫 JOIN 時 D1 沒有資料統計，
+  // 會改成「把這個人每一列翻一遍、每列再比清單」，2026-12-04 實測一次翻 1.2 萬列（這個人才 870 列），把每天 500 萬列的額度吃光
   const rowsQ = ids => db.prepare(
     `SELECT r.p, r.k, r.data, r.h, r.stamp FROM json_each(?2) j
-     JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
+     CROSS JOIN doc_rows r ON r.user_id = ?1 AND r.p = json_extract(j.value, '$[0]') AND r.k = json_extract(j.value, '$[1]')
      WHERE r.gone = 0`).bind(uid, JSON.stringify(ids.map(id => { const i = id.indexOf('\u0000'); return [id.slice(0, i), id.slice(i + 1)]; })));
   const toMeta = r => (r ? { rev: r.rev, wid: r.wid, keys: JSON.parse(r.keys), sig: r.sig } : null);
   const toRows = results => new Map(results.map(r => [rowId(r.p, r.k), { text: r.data, h: r.h, stamp: r.stamp }]));

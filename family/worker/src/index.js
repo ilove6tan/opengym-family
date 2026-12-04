@@ -14,6 +14,7 @@ import { pushRoutes } from './routes/push.js';
 import { tokenRoutes } from './routes/tokens.js';
 import { oauthRoutes } from './routes/oauth.js';
 import { handleMcp } from './mcp/handler.js';
+import { meteredEnv } from './d1-meter.js';
 import { runTick } from './push/ticks.js';
 export { PushBox } from './push/box.js';
 
@@ -63,6 +64,7 @@ async function handleApi(req, env, ectx) {
 
 export default {
   async fetch(req, env, ectx) {
+    env = meteredEnv(env);   // 只有本機檢查開 D1_METER 時才換
     const path = new URL(req.url).pathname;
     if (path.startsWith('/api/') || path.startsWith('/.well-known/')) return handleApi(req, env, ectx);
     // 第 6 段 AI 助理連接器：原版 mcp 容器（MCP=on 才有）；工具讀寫資料直接交給上面的接口處理
@@ -76,6 +78,7 @@ export default {
   },
   // 每分鐘一次（wrangler.jsonc triggers）：巡提醒，篩出可能要寄的人交給各自的盒子
   async scheduled(event, env, ectx) {
+    env = meteredEnv(env);
     ectx.waitUntil(runTick(env).catch(e => console.error('reminder tick', e)));
   },
 };

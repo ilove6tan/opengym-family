@@ -10,7 +10,7 @@ import { nudgeWindowOpen, nudgeFor, excusedOn, toneOf } from '../../../../api/nu
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from '../../../../api/checkin-reminder.js';
 import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from '../../../../api/wrapped.js';
 import { effectiveRoutineId } from '../../../../api/queue.js';
-import { usersWithSubs, livePresence } from '../store/push.js';
+import { usersWithSubs, livePresence, allLive } from '../store/push.js';
 import { topFields } from '../store/docs.js';
 import { readForReminder } from '../trainer/member-doc.js';
 import { sendPush } from './send.js';
@@ -40,27 +40,34 @@ const SETTINGS = ['reminder', 'checkinReminder', 'lang', 'wrapped', 'wrappedNoti
 const remOf = S => { const r = S?.reminder; return r && typeof r === 'object' ? { on: !!r.on, tz: r.tz, time: r.time, nudge: !!r.nudge } : { on: false }; };
 const chkOf = S => { const c = checkinReminderOf(S); return { on: c.on && Object.keys(c.items).length > 0, tz: c.tz || S?.reminder?.tz, time: c.time }; };
 
-/** 只看設定和「今天寄過了沒」，這個人這一分鐘有沒有任何一種可能要寄（不讀訓練紀錄） */
-export function mightOwe(user, S, wrappedYear) {
+/**
+ * 只看設定和「今天寄過了沒」，這個人這一分鐘有哪幾種可能要寄（不讀訓練紀錄）
+ * 回傳「哪幾種時段開著、各在哪個日期」的記號；一種都沒有回 null
+ * 記號一樣、資料版本一樣、正在練的狀態一樣，userTick 判斷的結果就一樣（時段內的幾點幾分不影響要不要寄）
+ */
+export function oweKey(user, S, wrappedYear) {
+  const open = [];
   // 年度回顧：先用設定排除不用寄的（關掉、這支手機已經看過）；有沒有那年的紀錄要讀訓練紀錄，交給 userTick
   if (wrappedYear && user.wrappedPush !== wrappedYear) {
     const w = wrappedSummary({ ...S, workouts: [] });
-    if (w.notify && w.phone !== wrappedYear) return true;
+    if (w.notify && w.phone !== wrappedYear) open.push('w' + wrappedYear);
   }
   const chk = chkOf(S);
   if (chk.on) {
     const now = userNow(chk.tz || 'UTC');
     const late = now && minutesLate(chk.time, now);
-    if (now && user.lastCheckin !== now.date && late >= 0 && late <= REMINDER_WINDOW_MIN) return true;
+    if (now && user.lastCheckin !== now.date && late >= 0 && late <= REMINDER_WINDOW_MIN) open.push('c' + now.date);
   }
   const rem = remOf(S);
-  if (!rem.on) return false;
-  const now = userNow(rem.tz || 'UTC');
-  if (!now) return false;
-  const late = minutesLate(rem.time, now);
-  return (late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date)
-    || (rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(rem.time, now.hhmm));
+  const now = rem.on ? userNow(rem.tz || 'UTC') : null;
+  if (now) {
+    const late = minutesLate(rem.time, now);
+    if (late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date) open.push('r' + now.date);
+    if (rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(rem.time, now.hhmm)) open.push('n' + now.date);
+  }
+  return open.length ? open.join(' ') : null;
 }
+export const mightOwe = (user, S, wrappedYear) => oweKey(user, S, wrappedYear) !== null;
 
 // 「今天寄過了」：users.data 裡原版同名欄位，值不一樣才寫；寫成功（changes = 1）才寄
 async function claim(db, uid, field, value) {
@@ -146,17 +153,36 @@ export async function runTick(env, { runUser = uid => boxOfLazy(env, uid).tick(u
   const wrappedYear = wrappedPushYear(new Date(Date.now()));
   const due = [];
   const rows = (await db.prepare('SELECT id, disabled, data FROM users').all()).results;
+  // 「上次判斷不用寄」的記號要比對的兩樣：資料版本、正在練（D31）
+  let revs = null, live = null;
+  const marks = new Map();
   for (const row of rows) {
     if (row.disabled || !subs.has(row.id)) continue;
     try {
       const user = JSON.parse(row.data || '{}');
       const S = await topFields(db, row.id, SETTINGS);
-      if (mightOwe(user, S, wrappedYear)) due.push(row.id);
+      const key = oweKey(user, S, wrappedYear);
+      if (key === null) continue;
+      // 時段開著但上一分鐘已經判斷過「不用寄」，而且資料、正在練都沒變：結果一定一樣，不再讀訓練紀錄
+      // （原版放記憶體每 10 秒重判不花錢；D1 每次要讀整份訓練紀錄的那幾格，5 年份約 1 萬列，催促時段 90 分鐘會一直重讀）
+      revs ??= new Map((await db.prepare('SELECT user_id, rev, wid FROM docs').all()).results.map(r => [r.user_id, r.rev + ':' + r.wid]));
+      live ??= await allLive(db);
+      const mark = `${key}|${revs.get(row.id) || '0'}|${live.has(row.id) ? 1 : 0}`;
+      if (user.tickQuiet === mark) continue;
+      marks.set(row.id, mark);
+      due.push(row.id);
     } catch (e) { console.error('reminder tick', row.id, e); }
   }
   // 每人分開跑：一個人出錯不影響別人
   const results = await Promise.allSettled(due.map(uid => runUser(uid)));
-  results.forEach((r, i) => { if (r.status === 'rejected') console.error('reminder tick', due[i], r.reason); });
+  const quiet = [];
+  results.forEach((r, i) => {
+    if (r.status === 'rejected') return console.error('reminder tick', due[i], r.reason);
+    // 判斷完一封都沒寄：記下這次的記號（寄了的話「今天寄過了」已經改了，記號自然會不同）
+    const sent = Array.isArray(r.value) ? r.value.length : r.value;
+    if (sent === 0) quiet.push(db.prepare("UPDATE users SET data = json_set(data, '$.tickQuiet', ?2) WHERE id = ?1").bind(due[i], marks.get(due[i])));
+  });
+  if (quiet.length) await db.batch(quiet);
   return due;
 }
 
