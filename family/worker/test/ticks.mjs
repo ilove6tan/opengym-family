@@ -83,6 +83,17 @@ function refTick(users, states, subs, presence, sent) {
   }
 }
 
+// 課表編號的三種存法：只有單個（舊版手機）、多個跟單個一致、合併練兩個課表
+// 合併練兩個課表時名稱照前端寫成「A + B」（輪替課表照名稱算已完成）
+const idsOf = (rid, ids, routines) => {
+  const r = rnd();
+  if (r < 0.3) return { routineIds: undefined };
+  if (r < 0.65) return { routineIds: [rid] };
+  const other = pick(ids.filter(x => x !== rid)) || rid;
+  const nm = id => routines.find(x => x.id === id).name;
+  return { routineIds: [rid, other], name: nm(rid) + ' + ' + nm(other) };
+};
+const strip = w => { if (w.routineIds === undefined) delete w.routineIds; return w; };
 // ── 隨機家人 ──
 const friendly = new WeakSet();   // 「昨天剛練過、開了催促」的人：白天不安排其他事件
 const friendlyIds = new Set();
@@ -101,13 +112,13 @@ function makePerson(start) {
   for (let i = -3; i < 4; i++) if (chance(0.2)) S.dayPlan[iso(start + i * DAY)] = chance(0.4) ? 'rest' : pick(ids);
   S.dayNotes = {};
   for (let i = -5; i < 4; i++) if (chance(0.12)) S.dayNotes[iso(start + i * DAY)] = chance(0.5) ? { tag: pick(['sick', 'travel', 'party']) } : { text: pick(['出差', '  ', '']) };
-  if (chance(0.25)) S.queue = { ids: [...ids].sort(() => rnd() - 0.5), startsOn: iso(start - Math.floor(rnd() * 10) * DAY), ...(chance(0.3) ? { since: start - 5 * DAY, strict: chance(0.5) } : {}) };
+  if (chance(0.45)) S.queue = { ids: [...ids].sort(() => rnd() - 0.5), startsOn: iso(start - Math.floor(rnd() * 10) * DAY), ...(chance(0.5) ? { since: start - 5 * DAY, strict: chance(0.5) } : {}) };
   // 過去 30 天的訓練、體重、圍度（有的帶照片）
   const w0 = base.workouts[0];
   S.workouts = [];
   for (let i = 30; i >= 1; i--) if (chance(0.35)) {
     const t = start - i * DAY + Math.floor(rnd() * DAY), rid = pick(ids);
-    S.workouts.push({ ...clone(w0), id: 'w' + i + Math.floor(rnd() * 1e6), d: iso(t), start: t, end: t + 3600000, routineId: rid, name: S.routines.find(r => r.id === rid).name, ...(chance(0.1) ? { media: [{ kind: 'image', hash: 'h' + i, mime: 'image/jpeg' }] } : {}) });
+    S.workouts.push(strip({ ...clone(w0), id: 'w' + i + Math.floor(rnd() * 1e6), d: iso(t), start: t, end: t + 3600000, routineId: rid, name: S.routines.find(r => r.id === rid).name, ...idsOf(rid, ids, S.routines), ...(chance(0.1) ? { media: [{ kind: 'image', hash: 'h' + i, mime: 'image/jpeg' }] } : {}) }));
   }
   S.bodyweight = Array.from({ length: Math.floor(rnd() * 6) }, (_, i) => ({ d: iso(start - (1 + Math.floor(rnd() * 20)) * DAY), w: 70 + i, t: start - i }));
   S.measurements = Array.from({ length: Math.floor(rnd() * 3) }, () => ({ d: iso(start - (1 + Math.floor(rnd() * 20)) * DAY), waist: 80 }));
@@ -118,7 +129,7 @@ function makePerson(start) {
     S.week = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, [pick(ids)]]));
     S.dayPlan = {}; S.dayNotes = {}; delete S.queue;
     const t = start - 10 * 3600000, rid = pick(ids);
-    S.workouts.push({ ...clone(w0), id: 'y' + Math.floor(rnd() * 1e6), d: iso(t), start: t, end: t + 3600000, routineId: rid, name: S.routines.find(r => r.id === rid).name });
+    S.workouts.push(strip({ ...clone(w0), id: 'y' + Math.floor(rnd() * 1e6), d: iso(t), start: t, end: t + 3600000, routineId: rid, name: S.routines.find(r => r.id === rid).name, ...idsOf(rid, ids, S.routines) }));
   }
   if (chance(0.3)) S.wrapped = { phone: pick([2026, 2025]) };
   if (chance(0.15)) S.wrappedNotify = false;
@@ -168,7 +179,7 @@ function applyEvent(S, e, now) {
     const ids = S.routines.map(r => r.id), rid = pick(ids);
     const tz = typeof S.reminder?.tz === 'string' ? S.reminder.tz : 'UTC';
     let d; try { d = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(new Date(now)); } catch { d = iso(now); }
-    S.workouts.push({ ...clone(base.workouts[0]), id: 'n' + now, d, start: now - 3600000, end: now, routineId: rid, name: S.routines.find(r => r.id === rid).name });
+    S.workouts.push(strip({ ...clone(base.workouts[0]), id: 'n' + now, d, start: now - 3600000, end: now, routineId: rid, name: S.routines.find(r => r.id === rid).name, ...idsOf(rid, ids, S.routines) }));
   } else if (e.kind === 'settings') {
     S.reminder = { ...S.reminder, ...(chance(0.5) ? { time: pick(['07:30', '18:00', '20:30', hhmm()]) } : { on: !S.reminder.on }), ...(chance(0.3) ? { nudge: !S.reminder.nudge } : {}) };
     if (S.checkinReminder && chance(0.4)) S.checkinReminder = { ...S.checkinReminder, time: hhmm() };
@@ -233,7 +244,9 @@ for (let round = 0; round < ROUNDS && fails.length < 5; round++) {
     }
     refTick(refUsers, states, subs, presence, refSent);
     if (clock % MIN === 0) {
-      await runTick({ DB: db }, { runUser: async uid => { boxCalls++; for (const s of await userTick(db, cfg, uid, { send: () => {} })) ourSent.push({ uid, ...s, at: clock }); } });
+      // 每分鐘同時跑兩次（排程重試剛好跟下一次撞在一起）：兩次都先讀到「還沒寄」，只能靠寫入那一步擋下第二封（A4）
+      const once = () => runTick({ DB: db }, { runUser: async uid => { boxCalls++; for (const s of await userTick(db, cfg, uid, { send: () => {} })) ourSent.push({ uid, ...s, at: clock }); } });
+      await Promise.all([once(), once()]);
     }
   }
   // 比對
@@ -242,13 +255,17 @@ for (let round = 0; round < ROUNDS && fails.length < 5; round++) {
   totalRef += a.length; totalOurs += b.length;
   for (const s of refSent) kinds[s.field] = (kinds[s.field] || 0) + 1;
   const onlyRef = a.filter(x => !b.includes(x)), onlyOurs = b.filter(x => !a.includes(x));
-  if (onlyRef.length || onlyOurs.length) fails.push(`第 ${round} 回合（從 ${new Date(start).toISOString()}）\n原版有、新版沒有：${onlyRef.join('\n  ')}\n新版有、原版沒有：${onlyOurs.join('\n  ')}`);
+  // 連次數一起比：同一則寄兩次也算不同
+  const dup = b.filter((x, i) => b.indexOf(x) !== i);
+  if (dup.length) fails.push(`第 ${round} 回合 新版同一則寄了兩次：${dup.join('\n  ')}`);
+  if (onlyRef.length || onlyOurs.length || a.length !== b.length) fails.push(`第 ${round} 回合（從 ${new Date(start).toISOString()}）\n原版有、新版沒有：${onlyRef.join('\n  ')}\n新版有、原版沒有：${onlyOurs.join('\n  ')}`);
   // 時間：新版寄出的時刻，跟原版同一則差不到 60 秒
   for (const s of ourSent) {
     const r = refSent.find(x => key(x) === key(s));
     if (r && !(s.at - r.at >= 0 && s.at - r.at < MIN)) fails.push(`第 ${round} 回合 ${key(s)} 時間差 ${(s.at - r.at) / 1000} 秒`);
   }
-  // 重跑同一分鐘不會再寄（A4）
+  // 重跑同一分鐘不會再寄（A4）：迴圈結束時時鐘已經走到下一分鐘，退回最後跑過的那一分鐘
+  clock = end - MIN;
   const again = [];
   await runTick({ DB: db }, { runUser: async uid => { for (const s of await userTick(db, cfg, uid, { send: () => {} })) again.push(s); } });
   if (again.length) fails.push(`第 ${round} 回合 結束後重跑同一分鐘又寄了 ${again.length} 則`);

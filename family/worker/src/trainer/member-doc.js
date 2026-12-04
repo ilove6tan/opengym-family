@@ -155,6 +155,32 @@ export async function readFor(db, uid, opts = {}) {
   const { meta, rows } = await loadRows(db, uid, opts);
   return buildState(meta, rows).S;
 }
+/**
+ * 每分鐘巡提醒用（第 5 段 A5）：訓練紀錄只拿 fields 這幾格，資料庫挑好再給程式
+ * 原版提醒判斷（nudge、queue、checkin-reminder、wrapped）只讀 d、start、routineId、routineIds、name、media；
+ * 整份精簡內容讀進來在 Cloudflare 要 13～29 毫秒（5 年份），只拿這幾格省掉大部分解析
+ * 讀到的訓練紀錄缺欄位，鎖成唯讀；只能拿來判斷，不能寫回（這支只給 ticks.js 用）
+ * test/ticks.mjs 拿原版用完整資料算的結果比，少挑一格就會不同
+ */
+export const REMINDER_FIELDS = ['d', 'start', 'routineId', 'routineIds', 'name', 'media'];
+export async function readForReminder(db, uid, fields = REMINDER_FIELDS) {
+  const [m, rs] = await db.batch([
+    db.prepare('SELECT keys FROM docs WHERE user_id = ?').bind(uid),
+    // 每一格照原本的型別放回去（json_each 的 true／false 會變 1／0，物件、陣列要再包 json()）
+    db.prepare(
+      `SELECT p, k, h, NULL AS lite,
+         CASE WHEN p = 'workouts' AND lite IS NOT NULL THEN
+           (SELECT json_group_object(key, CASE type WHEN 'true' THEN json('true') WHEN 'false' THEN json('false') WHEN 'null' THEN json('null')
+                                                    WHEN 'object' THEN json(value) WHEN 'array' THEN json(value) ELSE value END)
+              FROM json_each(lite) WHERE key IN (SELECT value FROM json_each(?2)))
+         ELSE data END AS data
+       FROM doc_rows WHERE user_id = ?1 AND gone = 0`).bind(uid, JSON.stringify(fields)),
+  ]);
+  if (!m.results[0]) return null;
+  const S = buildState({ keys: JSON.parse(m.results[0].keys) }, rs.results).S;
+  if (Array.isArray(S?.workouts)) for (const w of S.workouts) freeze(w);
+  return S;
+}
 /** 家人詳細頁：先讀最近 245 天，再補這一頁會列出的紀錄 */
 export async function readDetail(db, uid, { today, before = null, limit = 20 } = {}) {
   const fullSince = fullSinceOf(today);

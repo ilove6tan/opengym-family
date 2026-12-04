@@ -12,7 +12,7 @@ import { wrappedPushYear, wrappedSummary, wrappedPushOwed, wrappedPush } from '.
 import { effectiveRoutineId } from '../../../../api/queue.js';
 import { usersWithSubs, livePresence } from '../store/push.js';
 import { topFields } from '../store/docs.js';
-import { readFor } from '../trainer/member-doc.js';
+import { readForReminder } from '../trainer/member-doc.js';
 import { sendPush } from './send.js';
 // box.js 也 import 這支（盒子裡跑 userTick），這裡晚一點才拿，避免互相引用時還沒載好
 const boxOfLazy = (env, uid) => ({ tick: async u => (await import('./box.js')).boxOf(env, uid).tick(u) });
@@ -83,7 +83,8 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
     out.push({ field, value, payload });
     await send(uid, payload);
   };
-  const S = await readFor(db, uid);
+  // 訓練紀錄只拿判斷要的幾格（A5：整份精簡內容在 Cloudflare 超過 10 毫秒）
+  const S = await readForReminder(db, uid);
   if (!S) return out;
   try {
     // 年度回顧（原版 wrappedTick）
