@@ -15,6 +15,7 @@ import { tokenRoutes } from './routes/tokens.js';
 import { oauthRoutes } from './routes/oauth.js';
 import { handleMcp } from './mcp/handler.js';
 import { meteredEnv } from './d1-meter.js';
+import { withSecurityHeaders } from './security-headers.js';
 import { runTick } from './push/ticks.js';
 export { PushBox } from './push/box.js';
 
@@ -66,13 +67,14 @@ export default {
   async fetch(req, env, ectx) {
     env = meteredEnv(env);   // 只有本機檢查開 D1_METER 時才換
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/api/') || path.startsWith('/.well-known/')) return handleApi(req, env, ectx);
+    // 接口回應也帶安全標頭（原版 nginx 每個回應都加）
+    if (path.startsWith('/api/') || path.startsWith('/.well-known/')) return withSecurityHeaders(await handleApi(req, env, ectx));
     // 第 6 段 AI 助理連接器：原版 mcp 容器（MCP=on 才有）；工具讀寫資料直接交給上面的接口處理
     if (path === '/mcp' || path === '/mcp/') {
       let cfg;
       try { cfg = configOf(env); } catch (e) { console.error(e.message); return json(500, { error: 'server misconfigured' }); }
       if (!cfg.API_TOKENS || !cfg.MCP) return json(404, { error: 'not found' });
-      return handleMcp({ cfg, db: env.DB, req }, r => handleApi(r, env, ectx));
+      return withSecurityHeaders(await handleMcp({ cfg, db: env.DB, req }, r => handleApi(r, env, ectx)));
     }
     return env.ASSETS.fetch(req);
   },

@@ -1,0 +1,3095 @@
+[
+  {
+    "step": "首頁的安全標頭",
+    "kind": "headers",
+    "res": {
+      "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-G6hveK3W3qL6wotsg9mMbpCvPnzXurSHhi8Jb3TS2Vc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "same-origin",
+      "permissions-policy": null,
+      "cross-origin-opener-policy": null,
+      "cross-origin-resource-policy": null,
+      "cross-origin-embedder-policy": null,
+      "strict-transport-security": null,
+      "cache-control": "no-cache, must-revalidate"
+    }
+  },
+  {
+    "step": "接口回應的安全標頭",
+    "kind": "headers",
+    "res": {
+      "content-security-policy": "default-src 'self'; script-src 'self' 'sha256-G6hveK3W3qL6wotsg9mMbpCvPnzXurSHhi8Jb3TS2Vc='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https:; font-src 'self' data:; connect-src 'self' https: http:; worker-src 'self'; manifest-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'",
+      "x-frame-options": "DENY",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "same-origin",
+      "permissions-policy": null,
+      "cross-origin-opener-policy": null,
+      "cross-origin-resource-policy": null,
+      "cross-origin-embedder-policy": null,
+      "strict-transport-security": null,
+      "cache-control": "no-store"
+    }
+  },
+  {
+    "step": "登入 cookie 的屬性",
+    "kind": "cookie",
+    "res": [
+      "httponly;max-age;path;samesite"
+    ]
+  },
+  {
+    "step": "DELETE /api/account/passkeys 沒登入",
+    "kind": "anon",
+    "key": "DELETE /api/account/passkeys",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "DELETE /api/account/passkeys 一般家人",
+    "kind": "family",
+    "key": "DELETE /api/account/passkeys",
+    "res": {
+      "status": 404,
+      "error": "passkey not found",
+      "code": "not-found",
+      "text": "{\"error\":\"passkey not found\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "DELETE /api/account/passkeys 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "DELETE /api/account/passkeys",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "DELETE /api/account/passkeys 亂送內容",
+    "kind": "garbage",
+    "key": "DELETE /api/account/passkeys",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-authorization-server 沒登入",
+    "kind": "anon",
+    "key": "GET /.well-known/oauth-authorization-server",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"issuer\":\"http://localhost:8080\",\"authorization_endpoint\":\"http://localhost:8080/api/oauth/authorize\",\"token_endpoint\":\"http://localhost:8080/api/oauth/token\",\"registration_endpoint\":\"http://localhost:8080/api/oauth/register\",\"revocation_endpoint\":\"http://localhost:8080/api/oauth/revoke\",\"response_types_supported\":[\"code\"],\"grant_types_supported\":[\"authorization_code\",\"refresh_token\"],\"code_challenge_methods_supported\":[\"S256\"],\"token_endpoint_auth_methods_supported\":[\"none\"],\"revocation_endpoint_auth_methods_supported\":[\"none\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\",\"offline_access\"],\"client_id_metadata_document_supported\":true,\"authorization_response_iss_parameter_supported\":true,\"service_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-authorization-server 一般家人",
+    "kind": "family",
+    "key": "GET /.well-known/oauth-authorization-server",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"issuer\":\"http://localhost:8080\",\"authorization_endpoint\":\"http://localhost:8080/api/oauth/authorize\",\"token_endpoint\":\"http://localhost:8080/api/oauth/token\",\"registration_endpoint\":\"http://localhost:8080/api/oauth/register\",\"revocation_endpoint\":\"http://localhost:8080/api/oauth/revoke\",\"response_types_supported\":[\"code\"],\"grant_types_supported\":[\"authorization_code\",\"refresh_token\"],\"code_challenge_methods_supported\":[\"S256\"],\"token_endpoint_auth_methods_supported\":[\"none\"],\"revocation_endpoint_auth_methods_supported\":[\"none\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\",\"offline_access\"],\"client_id_metadata_document_supported\":true,\"authorization_response_iss_parameter_supported\":true,\"service_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-protected-resource 沒登入",
+    "kind": "anon",
+    "key": "GET /.well-known/oauth-protected-resource",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"resource\":\"http://localhost:8080/mcp\",\"authorization_servers\":[\"http://localhost:8080\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\"],\"bearer_methods_supported\":[\"header\"],\"resource_name\":\"openGym\",\"resource_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-protected-resource 一般家人",
+    "kind": "family",
+    "key": "GET /.well-known/oauth-protected-resource",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"resource\":\"http://localhost:8080/mcp\",\"authorization_servers\":[\"http://localhost:8080\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\"],\"bearer_methods_supported\":[\"header\"],\"resource_name\":\"openGym\",\"resource_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-protected-resource/mcp 沒登入",
+    "kind": "anon",
+    "key": "GET /.well-known/oauth-protected-resource/mcp",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"resource\":\"http://localhost:8080/mcp\",\"authorization_servers\":[\"http://localhost:8080\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\"],\"bearer_methods_supported\":[\"header\"],\"resource_name\":\"openGym\",\"resource_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/oauth-protected-resource/mcp 一般家人",
+    "kind": "family",
+    "key": "GET /.well-known/oauth-protected-resource/mcp",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"resource\":\"http://localhost:8080/mcp\",\"authorization_servers\":[\"http://localhost:8080\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\"],\"bearer_methods_supported\":[\"header\"],\"resource_name\":\"openGym\",\"resource_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/openid-configuration 沒登入",
+    "kind": "anon",
+    "key": "GET /.well-known/openid-configuration",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"issuer\":\"http://localhost:8080\",\"authorization_endpoint\":\"http://localhost:8080/api/oauth/authorize\",\"token_endpoint\":\"http://localhost:8080/api/oauth/token\",\"registration_endpoint\":\"http://localhost:8080/api/oauth/register\",\"revocation_endpoint\":\"http://localhost:8080/api/oauth/revoke\",\"response_types_supported\":[\"code\"],\"grant_types_supported\":[\"authorization_code\",\"refresh_token\"],\"code_challenge_methods_supported\":[\"S256\"],\"token_endpoint_auth_methods_supported\":[\"none\"],\"revocation_endpoint_auth_methods_supported\":[\"none\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\",\"offline_access\"],\"client_id_metadata_document_supported\":true,\"authorization_response_iss_parameter_supported\":true,\"service_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /.well-known/openid-configuration 一般家人",
+    "kind": "family",
+    "key": "GET /.well-known/openid-configuration",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"issuer\":\"http://localhost:8080\",\"authorization_endpoint\":\"http://localhost:8080/api/oauth/authorize\",\"token_endpoint\":\"http://localhost:8080/api/oauth/token\",\"registration_endpoint\":\"http://localhost:8080/api/oauth/register\",\"revocation_endpoint\":\"http://localhost:8080/api/oauth/revoke\",\"response_types_supported\":[\"code\"],\"grant_types_supported\":[\"authorization_code\",\"refresh_token\"],\"code_challenge_methods_supported\":[\"S256\"],\"token_endpoint_auth_methods_supported\":[\"none\"],\"revocation_endpoint_auth_methods_supported\":[\"none\"],\"scopes_supported\":[\"workouts:view\",\"workouts:apply\",\"plans:view\",\"plans:apply\",\"bodyweight:view\",\"bodyweight:apply\",\"measurements:view\",\"measurements:apply\",\"notes:view\",\"offline_access\"],\"client_id_metadata_document_supported\":true,\"authorization_response_iss_parameter_supported\":true,\"service_documentation\":\"https://github.com/DuarteSantos8/openGym/blob/main/docs/MCP_REMOTE.md\"}"
+    }
+  },
+  {
+    "step": "GET /api/account/passkeys 沒登入",
+    "kind": "anon",
+    "key": "GET /api/account/passkeys",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/account/passkeys 一般家人",
+    "kind": "family",
+    "key": "GET /api/account/passkeys",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"passkeys\":[{\"id\":\"FqtfIPjENXKV_hw8_QG4cg\",\"name\":null,\"created\":\"2026-12-04T07:52:24.895Z\",\"lastUsed\":\"2026-12-04T07:52:24.895Z\",\"transports\":[\"internal\",\"hybrid\"]}],\"password\":false,\"lastWayIn\":true}"
+    }
+  },
+  {
+    "step": "GET /api/admin/invites 沒登入",
+    "kind": "anon",
+    "key": "GET /api/admin/invites",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/admin/invites 一般家人",
+    "kind": "family",
+    "key": "GET /api/admin/invites",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "GET /api/admin/user 沒登入",
+    "kind": "anon",
+    "key": "GET /api/admin/user",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/admin/user 一般家人",
+    "kind": "family",
+    "key": "GET /api/admin/user",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "GET /api/admin/users 沒登入",
+    "kind": "anon",
+    "key": "GET /api/admin/users",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/admin/users 一般家人",
+    "kind": "family",
+    "key": "GET /api/admin/users",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "GET /api/config 沒登入",
+    "kind": "anon",
+    "key": "GET /api/config",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"invite_only\":false,\"allow_guest\":false,\"signed_in\":false,\"default_lang\":\"zh-TW\",\"media\":{\"imageMB\":2,\"gifMB\":8,\"videoMB\":100,\"videoSec\":60,\"audioMB\":2,\"quotaMB\":200,\"workouts\":true,\"days\":true,\"sets\":true,\"sounds\":true,\"avatar\":true,\"builtin\":true}}"
+    }
+  },
+  {
+    "step": "GET /api/config 一般家人",
+    "kind": "family",
+    "key": "GET /api/config",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"invite_only\":false,\"allow_guest\":false,\"signed_in\":true,\"gzip_body\":true,\"api_tokens\":true,\"mcp\":true,\"default_lang\":\"zh-TW\",\"media\":{\"imageMB\":2,\"gifMB\":8,\"videoMB\":100,\"videoSec\":60,\"audioMB\":2,\"quotaMB\":200,\"workouts\":true,\"days\":true,\"sets\":true,\"sounds\":true,\"avatar\":true,\"builtin\":true},\"coach\":null,\"trainers\":{\"on\":true,\"leadAccess\":\"row\",\"roles\":{\"trainer\":false,\"lead\":false}}}"
+    }
+  },
+  {
+    "step": "GET /api/data 沒登入",
+    "kind": "anon",
+    "key": "GET /api/data",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/data 一般家人",
+    "kind": "family",
+    "key": "GET /api/data",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"state\":null,\"rev\":0}"
+    }
+  },
+  {
+    "step": "GET /api/data/changes 沒登入",
+    "kind": "anon",
+    "key": "GET /api/data/changes",
+    "res": {
+      "status": 404,
+      "error": "not found",
+      "code": null,
+      "text": "{\"error\":\"not found\"}"
+    }
+  },
+  {
+    "step": "GET /api/data/changes 一般家人",
+    "kind": "family",
+    "key": "GET /api/data/changes",
+    "res": {
+      "status": 404,
+      "error": "not found",
+      "code": null,
+      "text": "{\"error\":\"not found\"}"
+    }
+  },
+  {
+    "step": "GET /api/data/rev 沒登入",
+    "kind": "anon",
+    "key": "GET /api/data/rev",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/data/rev 一般家人",
+    "kind": "family",
+    "key": "GET /api/data/rev",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"rev\":0}"
+    }
+  },
+  {
+    "step": "GET /api/health 沒登入",
+    "kind": "anon",
+    "key": "GET /api/health",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true,\"users\":2,\"writable\":true}"
+    }
+  },
+  {
+    "step": "GET /api/health 一般家人",
+    "kind": "family",
+    "key": "GET /api/health",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true,\"users\":2,\"writable\":true}"
+    }
+  },
+  {
+    "step": "GET /api/me 沒登入",
+    "kind": "anon",
+    "key": "GET /api/me",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/me 一般家人",
+    "kind": "family",
+    "key": "GET /api/me",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"user\":{\"id\":\"i0wkf2dS7MsDtOEl\",\"name\":\"家人測試0\",\"admin\":false}}"
+    }
+  },
+  {
+    "step": "GET /api/oauth/authorize 沒登入",
+    "kind": "anon",
+    "key": "GET /api/oauth/authorize",
+    "res": {
+      "status": 400,
+      "error": null,
+      "code": null,
+      "text": "openGym could not start this sign-in: unknown client_id: register the client first"
+    }
+  },
+  {
+    "step": "GET /api/oauth/authorize 一般家人",
+    "kind": "family",
+    "key": "GET /api/oauth/authorize",
+    "res": {
+      "status": 400,
+      "error": null,
+      "code": null,
+      "text": "openGym could not start this sign-in: unknown client_id: register the client first"
+    }
+  },
+  {
+    "step": "GET /api/oauth/request 沒登入",
+    "kind": "anon",
+    "key": "GET /api/oauth/request",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/oauth/request 一般家人",
+    "kind": "family",
+    "key": "GET /api/oauth/request",
+    "res": {
+      "status": 404,
+      "error": "this sign-in has expired; start it again from the assistant",
+      "code": "expired",
+      "text": "{\"error\":\"this sign-in has expired; start it again from the assistant\",\"code\":\"expired\"}"
+    }
+  },
+  {
+    "step": "GET /api/push/public-key 沒登入",
+    "kind": "anon",
+    "key": "GET /api/push/public-key",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"key\":\"BI2Xxy-qM3sz0xF8iP5ASQYl2R8Wc9tM5IWjBOIm2-gp_KDZaJe9Ckf3JnyLumNWKDi7wWT8umHxctZmbIT8ihw\"}"
+    }
+  },
+  {
+    "step": "GET /api/push/public-key 一般家人",
+    "kind": "family",
+    "key": "GET /api/push/public-key",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"key\":\"BI2Xxy-qM3sz0xF8iP5ASQYl2R8Wc9tM5IWjBOIm2-gp_KDZaJe9Ckf3JnyLumNWKDi7wWT8umHxctZmbIT8ihw\"}"
+    }
+  },
+  {
+    "step": "GET /api/push/status 沒登入",
+    "kind": "anon",
+    "key": "GET /api/push/status",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/push/status 一般家人",
+    "kind": "family",
+    "key": "GET /api/push/status",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"subscribed\":false}"
+    }
+  },
+  {
+    "step": "GET /api/sharing 沒登入",
+    "kind": "anon",
+    "key": "GET /api/sharing",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing 一般家人",
+    "kind": "family",
+    "key": "GET /api/sharing",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"leadMode\":\"row\",\"consent\":{\"kind\":\"trainer\",\"v\":1,\"hash\":\"bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677\",\"text\":\"You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read.\"},\"leadConsent\":{\"kind\":\"lead\",\"v\":1,\"hash\":\"c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6\",\"text\":\"You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do.\"},\"defaults\":{\"metrics\":\"view\",\"workouts\":\"view\",\"plans\":\"suggest\",\"bodyweight\":\"view\",\"measurements\":\"off\",\"photos\":\"off\",\"notes\":\"off\",\"nutrition\":\"off\"},\"connections\":[],\"leadOnly\":[],\"gyms\":[],\"nutrition\":\"not-linked\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/export 沒登入",
+    "kind": "anon",
+    "key": "GET /api/sharing/export",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/export 一般家人",
+    "kind": "family",
+    "key": "GET /api/sharing/export",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"exported\":1796370744960,\"server\":\"http://localhost:8080\",\"memberships\":[],\"grants\":[],\"consents\":[],\"log\":[],\"inbox\":[],\"undo\":[]}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/inbox 沒登入",
+    "kind": "anon",
+    "key": "GET /api/sharing/inbox",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/inbox 一般家人",
+    "kind": "family",
+    "key": "GET /api/sharing/inbox",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"items\":[],\"undo\":[],\"unseen\":0}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/log 沒登入",
+    "kind": "anon",
+    "key": "GET /api/sharing/log",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/log 一般家人",
+    "kind": "family",
+    "key": "GET /api/sharing/log",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"log\":[],\"nextBefore\":null}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/preview 沒登入",
+    "kind": "anon",
+    "key": "GET /api/sharing/preview",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/sharing/preview 一般家人",
+    "kind": "family",
+    "key": "GET /api/sharing/preview",
+    "res": {
+      "status": 404,
+      "error": "no such connection",
+      "code": "no-grant",
+      "text": "{\"error\":\"no such connection\",\"code\":\"no-grant\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/data 沒登入",
+    "kind": "anon",
+    "key": "GET /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/data 一般家人",
+    "kind": "family",
+    "key": "GET /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/data/rev 沒登入",
+    "kind": "anon",
+    "key": "GET /api/token/data/rev",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/data/rev 一般家人",
+    "kind": "family",
+    "key": "GET /api/token/data/rev",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/me 沒登入",
+    "kind": "anon",
+    "key": "GET /api/token/me",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/token/me 一般家人",
+    "kind": "family",
+    "key": "GET /api/token/me",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "GET /api/tokens 沒登入",
+    "kind": "anon",
+    "key": "GET /api/tokens",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/tokens 一般家人",
+    "kind": "family",
+    "key": "GET /api/tokens",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"tokens\":[],\"categories\":[{\"id\":\"workouts\",\"max\":\"apply\"},{\"id\":\"plans\",\"max\":\"apply\"},{\"id\":\"bodyweight\",\"max\":\"apply\"},{\"id\":\"measurements\",\"max\":\"apply\"},{\"id\":\"notes\",\"max\":\"view\"}],\"days\":[7,30,90,365,0],\"defaultDays\":90,\"mcp\":true}"
+    }
+  },
+  {
+    "step": "GET /api/trainer 沒登入",
+    "kind": "anon",
+    "key": "GET /api/trainer",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer 一般家人",
+    "kind": "family",
+    "key": "GET /api/trainer",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"canInviteFree\":false,\"gyms\":[],\"codes\":[],\"requests\":[],\"members\":[]}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/member 沒登入",
+    "kind": "anon",
+    "key": "GET /api/trainer/member",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/member 一般家人",
+    "kind": "family",
+    "key": "GET /api/trainer/member",
+    "res": {
+      "status": 404,
+      "error": "no such member",
+      "code": "not-found",
+      "text": "{\"error\":\"no such member\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/member/photo 沒登入",
+    "kind": "anon",
+    "key": "GET /api/trainer/member/photo",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/member/photo 一般家人",
+    "kind": "family",
+    "key": "GET /api/trainer/member/photo",
+    "res": {
+      "status": 404,
+      "error": "no such member",
+      "code": "not-found",
+      "text": "{\"error\":\"no such member\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/members 沒登入",
+    "kind": "anon",
+    "key": "GET /api/trainer/members",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "GET /api/trainer/members 一般家人",
+    "kind": "family",
+    "key": "GET /api/trainer/members",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"today\":\"2026-12-04\",\"members\":[],\"requests\":0,\"leads\":[]}"
+    }
+  },
+  {
+    "step": "GET /mcp 沒登入",
+    "kind": "anon",
+    "key": "GET /mcp",
+    "res": {
+      "status": 405,
+      "error": {
+        "code": -32000,
+        "message": "POST only: this endpoint is stateless (no GET stream, no session to delete)"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"POST only: this endpoint is stateless (no GET stream, no session to delete)\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "GET /mcp 一般家人",
+    "kind": "family",
+    "key": "GET /mcp",
+    "res": {
+      "status": 405,
+      "error": {
+        "code": -32000,
+        "message": "POST only: this endpoint is stateless (no GET stream, no session to delete)"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"POST only: this endpoint is stateless (no GET stream, no session to delete)\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "POST /api/account/delete 沒登入",
+    "kind": "anon",
+    "key": "POST /api/account/delete",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/delete 一般家人",
+    "kind": "family",
+    "key": "POST /api/account/delete",
+    "res": {
+      "status": 400,
+      "error": "type the account name to confirm",
+      "code": "confirm-name",
+      "text": "{\"error\":\"type the account name to confirm\",\"code\":\"confirm-name\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/delete 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/account/delete",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/delete 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/account/delete",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/device-link 沒登入",
+    "kind": "anon",
+    "key": "POST /api/account/device-link",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/device-link 一般家人",
+    "kind": "family",
+    "key": "POST /api/account/device-link",
+    "res": {
+      "status": 403,
+      "error": "confirm with your passkey first",
+      "code": "passkey-required",
+      "text": "{\"error\":\"confirm with your passkey first\",\"code\":\"passkey-required\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/device-link 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/account/device-link",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/device-link 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/account/device-link",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/options 沒登入",
+    "kind": "anon",
+    "key": "POST /api/account/passkeys/options",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/options 一般家人",
+    "kind": "family",
+    "key": "POST /api/account/passkeys/options",
+    "res": {
+      "status": 403,
+      "error": "confirm with your passkey first",
+      "code": "passkey-required",
+      "text": "{\"error\":\"confirm with your passkey first\",\"code\":\"passkey-required\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/options 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/account/passkeys/options",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/options 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/account/passkeys/options",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/rename 沒登入",
+    "kind": "anon",
+    "key": "POST /api/account/passkeys/rename",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/rename 一般家人",
+    "kind": "family",
+    "key": "POST /api/account/passkeys/rename",
+    "res": {
+      "status": 404,
+      "error": "passkey not found",
+      "code": "not-found",
+      "text": "{\"error\":\"passkey not found\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/rename 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/account/passkeys/rename",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/rename 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/account/passkeys/rename",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/verify 沒登入",
+    "kind": "anon",
+    "key": "POST /api/account/passkeys/verify",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/verify 一般家人",
+    "kind": "family",
+    "key": "POST /api/account/passkeys/verify",
+    "res": {
+      "status": 400,
+      "error": "challenge expired, try again",
+      "code": "challenge-expired",
+      "text": "{\"error\":\"challenge expired, try again\",\"code\":\"challenge-expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/verify 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/account/passkeys/verify",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/account/passkeys/verify 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/account/passkeys/verify",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/activity 沒登入",
+    "kind": "anon",
+    "key": "POST /api/activity",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/activity 一般家人",
+    "kind": "family",
+    "key": "POST /api/activity",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/activity 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/activity",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/activity 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/activity",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/new 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/invites/new",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/new 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/invites/new",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/new 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/invites/new",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/new 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/invites/new",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/revoke 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/invites/revoke",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/revoke 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/invites/revoke",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/revoke 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/invites/revoke",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/invites/revoke 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/invites/revoke",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/owner 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/owner",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/owner 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/owner",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/owner 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/owner",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/owner 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/owner",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/delete 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/user/delete",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/delete 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/user/delete",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/delete 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/user/delete",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/delete 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/user/delete",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/disable 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/user/disable",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/disable 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/user/disable",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/disable 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/user/disable",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/disable 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/user/disable",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/recovery 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/user/recovery",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/recovery 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/user/recovery",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/recovery 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/user/recovery",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/recovery 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/user/recovery",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/role 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/user/role",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/role 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/user/role",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/role 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/user/role",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/role 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/user/role",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/trainer 沒登入",
+    "kind": "anon",
+    "key": "POST /api/admin/user/trainer",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/trainer 一般家人",
+    "kind": "family",
+    "key": "POST /api/admin/user/trainer",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/trainer 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/admin/user/trainer",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/admin/user/trainer 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/admin/user/trainer",
+    "res": {
+      "status": 403,
+      "error": "forbidden",
+      "code": null,
+      "text": "{\"error\":\"forbidden\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/options 沒登入",
+    "kind": "anon",
+    "key": "POST /api/device-link/options",
+    "res": {
+      "status": 400,
+      "error": "that code is wrong, used or expired",
+      "code": "link-invalid",
+      "text": "{\"error\":\"that code is wrong, used or expired\",\"code\":\"link-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/options 一般家人",
+    "kind": "family",
+    "key": "POST /api/device-link/options",
+    "res": {
+      "status": 400,
+      "error": "that code is wrong, used or expired",
+      "code": "link-invalid",
+      "text": "{\"error\":\"that code is wrong, used or expired\",\"code\":\"link-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/options 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/device-link/options",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/options 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/device-link/options",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/verify 沒登入",
+    "kind": "anon",
+    "key": "POST /api/device-link/verify",
+    "res": {
+      "status": 400,
+      "error": "that code is wrong, used or expired",
+      "code": "link-invalid",
+      "text": "{\"error\":\"that code is wrong, used or expired\",\"code\":\"link-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/verify 一般家人",
+    "kind": "family",
+    "key": "POST /api/device-link/verify",
+    "res": {
+      "status": 400,
+      "error": "that code is wrong, used or expired",
+      "code": "link-invalid",
+      "text": "{\"error\":\"that code is wrong, used or expired\",\"code\":\"link-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/verify 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/device-link/verify",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/device-link/verify 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/device-link/verify",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/login/options 沒登入",
+    "kind": "anon",
+    "key": "POST /api/login/options",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"cid\":\"woMiMrYMxxwHOLPDQXQ9Tw\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"d-khF1ZI-cNv32r88KO4ICljsbVqkJ7b6ksbpBK4vKk\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+    }
+  },
+  {
+    "step": "POST /api/login/options 一般家人",
+    "kind": "family",
+    "key": "POST /api/login/options",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"cid\":\"2PR0hDclgz57IWL1mYcJmQ\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"-2OZYKxd905U0h8qqFEd4z34htzOECKBSFTZRKq1pOE\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+    }
+  },
+  {
+    "step": "POST /api/login/options 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/login/options",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/login/options 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/login/options",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"cid\":\"BHpouAN3MTZ028j2A70BJQ\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"U-6oEHXZhzKuBqPpBei5y2dIHCSjUzUAfmD9hd-m6zI\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+    }
+  },
+  {
+    "step": "POST /api/login/verify 沒登入",
+    "kind": "anon",
+    "key": "POST /api/login/verify",
+    "res": {
+      "status": 400,
+      "error": "challenge expired, try again",
+      "code": "challenge-expired",
+      "text": "{\"error\":\"challenge expired, try again\",\"code\":\"challenge-expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/login/verify 一般家人",
+    "kind": "family",
+    "key": "POST /api/login/verify",
+    "res": {
+      "status": 400,
+      "error": "challenge expired, try again",
+      "code": "challenge-expired",
+      "text": "{\"error\":\"challenge expired, try again\",\"code\":\"challenge-expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/login/verify 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/login/verify",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/login/verify 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/login/verify",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/logout 沒登入",
+    "kind": "anon",
+    "key": "POST /api/logout",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/logout 一般家人",
+    "kind": "family",
+    "key": "POST /api/logout",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/logout 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/logout",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/logout 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/logout",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/logout/all 沒登入",
+    "kind": "anon",
+    "key": "POST /api/logout/all",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/logout/all 一般家人",
+    "kind": "family",
+    "key": "POST /api/logout/all",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/logout/all 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/logout/all",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/logout/all 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/logout/all",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/approve 沒登入",
+    "kind": "anon",
+    "key": "POST /api/oauth/approve",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/approve 一般家人",
+    "kind": "family",
+    "key": "POST /api/oauth/approve",
+    "res": {
+      "status": 400,
+      "error": "this sign-in has expired; start it again from the assistant",
+      "code": "expired",
+      "text": "{\"error\":\"this sign-in has expired; start it again from the assistant\",\"code\":\"expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/approve 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/oauth/approve",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/approve 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/oauth/approve",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/deny 沒登入",
+    "kind": "anon",
+    "key": "POST /api/oauth/deny",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/deny 一般家人",
+    "kind": "family",
+    "key": "POST /api/oauth/deny",
+    "res": {
+      "status": 400,
+      "error": "this sign-in has expired",
+      "code": "expired",
+      "text": "{\"error\":\"this sign-in has expired\",\"code\":\"expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/deny 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/oauth/deny",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/deny 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/oauth/deny",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/register 沒登入",
+    "kind": "anon",
+    "key": "POST /api/oauth/register",
+    "res": {
+      "status": 400,
+      "error": "invalid_redirect_uri",
+      "code": null,
+      "text": "{\"error\":\"invalid_redirect_uri\",\"error_description\":\"redirect_uris: 1-10 https addresses (or http on localhost)\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/register 一般家人",
+    "kind": "family",
+    "key": "POST /api/oauth/register",
+    "res": {
+      "status": 400,
+      "error": "invalid_redirect_uri",
+      "code": null,
+      "text": "{\"error\":\"invalid_redirect_uri\",\"error_description\":\"redirect_uris: 1-10 https addresses (or http on localhost)\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/register 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/oauth/register",
+    "res": {
+      "status": 400,
+      "error": "invalid_redirect_uri",
+      "code": null,
+      "text": "{\"error\":\"invalid_redirect_uri\",\"error_description\":\"redirect_uris: 1-10 https addresses (or http on localhost)\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/register 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/oauth/register",
+    "res": {
+      "status": 400,
+      "error": "invalid_redirect_uri",
+      "code": null,
+      "text": "{\"error\":\"invalid_redirect_uri\",\"error_description\":\"redirect_uris: 1-10 https addresses (or http on localhost)\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/revoke 沒登入",
+    "kind": "anon",
+    "key": "POST /api/oauth/revoke",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": ""
+    }
+  },
+  {
+    "step": "POST /api/oauth/revoke 一般家人",
+    "kind": "family",
+    "key": "POST /api/oauth/revoke",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": ""
+    }
+  },
+  {
+    "step": "POST /api/oauth/revoke 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/oauth/revoke",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": ""
+    }
+  },
+  {
+    "step": "POST /api/oauth/revoke 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/oauth/revoke",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": ""
+    }
+  },
+  {
+    "step": "POST /api/oauth/token 沒登入",
+    "kind": "anon",
+    "key": "POST /api/oauth/token",
+    "res": {
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "code": null,
+      "text": "{\"error\":\"unsupported_grant_type\",\"error_description\":\"only authorization_code and refresh_token\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/token 一般家人",
+    "kind": "family",
+    "key": "POST /api/oauth/token",
+    "res": {
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "code": null,
+      "text": "{\"error\":\"unsupported_grant_type\",\"error_description\":\"only authorization_code and refresh_token\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/token 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/oauth/token",
+    "res": {
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "code": null,
+      "text": "{\"error\":\"unsupported_grant_type\",\"error_description\":\"only authorization_code and refresh_token\"}"
+    }
+  },
+  {
+    "step": "POST /api/oauth/token 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/oauth/token",
+    "res": {
+      "status": 400,
+      "error": "unsupported_grant_type",
+      "code": null,
+      "text": "{\"error\":\"unsupported_grant_type\",\"error_description\":\"only authorization_code and refresh_token\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer 沒登入",
+    "kind": "anon",
+    "key": "POST /api/push/rest-timer",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer 一般家人",
+    "kind": "family",
+    "key": "POST /api/push/rest-timer",
+    "res": {
+      "status": 400,
+      "error": "seconds required",
+      "code": null,
+      "text": "{\"error\":\"seconds required\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/push/rest-timer",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/push/rest-timer",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer/cancel 沒登入",
+    "kind": "anon",
+    "key": "POST /api/push/rest-timer/cancel",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer/cancel 一般家人",
+    "kind": "family",
+    "key": "POST /api/push/rest-timer/cancel",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer/cancel 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/push/rest-timer/cancel",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/rest-timer/cancel 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/push/rest-timer/cancel",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/subscribe 沒登入",
+    "kind": "anon",
+    "key": "POST /api/push/subscribe",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/subscribe 一般家人",
+    "kind": "family",
+    "key": "POST /api/push/subscribe",
+    "res": {
+      "status": 400,
+      "error": "invalid subscription",
+      "code": null,
+      "text": "{\"error\":\"invalid subscription\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/subscribe 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/push/subscribe",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/subscribe 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/push/subscribe",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/test 沒登入",
+    "kind": "anon",
+    "key": "POST /api/push/test",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/test 一般家人",
+    "kind": "family",
+    "key": "POST /api/push/test",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/push/test 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/push/test",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/test 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/push/test",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/push/unsubscribe 沒登入",
+    "kind": "anon",
+    "key": "POST /api/push/unsubscribe",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/unsubscribe 一般家人",
+    "kind": "family",
+    "key": "POST /api/push/unsubscribe",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/push/unsubscribe 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/push/unsubscribe",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/push/unsubscribe 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/push/unsubscribe",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/options 沒登入",
+    "kind": "anon",
+    "key": "POST /api/register/options",
+    "res": {
+      "status": 400,
+      "error": "name required",
+      "code": null,
+      "text": "{\"error\":\"name required\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/options 一般家人",
+    "kind": "family",
+    "key": "POST /api/register/options",
+    "res": {
+      "status": 400,
+      "error": "name required",
+      "code": null,
+      "text": "{\"error\":\"name required\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/options 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/register/options",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/options 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/register/options",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/verify 沒登入",
+    "kind": "anon",
+    "key": "POST /api/register/verify",
+    "res": {
+      "status": 400,
+      "error": "challenge expired, try again",
+      "code": "challenge-expired",
+      "text": "{\"error\":\"challenge expired, try again\",\"code\":\"challenge-expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/verify 一般家人",
+    "kind": "family",
+    "key": "POST /api/register/verify",
+    "res": {
+      "status": 400,
+      "error": "challenge expired, try again",
+      "code": "challenge-expired",
+      "text": "{\"error\":\"challenge expired, try again\",\"code\":\"challenge-expired\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/verify 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/register/verify",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/register/verify 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/register/verify",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/code 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/code",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/code 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/code",
+    "res": {
+      "status": 404,
+      "error": "that code is wrong, used up or expired",
+      "code": "code-invalid",
+      "text": "{\"error\":\"that code is wrong, used up or expired\",\"code\":\"code-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/code 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/code",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/code 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/code",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/connect 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/connect",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/connect 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/connect",
+    "res": {
+      "status": 409,
+      "error": "the consent text changed, please read it again",
+      "code": "consent-outdated",
+      "text": "{\"error\":\"the consent text changed, please read it again\",\"code\":\"consent-outdated\",\"consent\":{\"kind\":\"trainer\",\"v\":1,\"hash\":\"bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677\",\"text\":\"You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read.\"}}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/connect 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/connect",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/connect 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/connect",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/decline 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/decline",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/decline 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/decline",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/decline 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/decline",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/decline 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/decline",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/disconnect 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/disconnect",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/disconnect 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/disconnect",
+    "res": {
+      "status": 404,
+      "error": "no such connection",
+      "code": "no-grant",
+      "text": "{\"error\":\"no such connection\",\"code\":\"no-grant\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/disconnect 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/disconnect",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/disconnect 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/disconnect",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/answer 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/inbox/answer",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/answer 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/inbox/answer",
+    "res": {
+      "status": 404,
+      "error": "nothing like that in your inbox",
+      "code": "no-item",
+      "text": "{\"error\":\"nothing like that in your inbox\",\"code\":\"no-item\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/answer 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/inbox/answer",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/answer 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/inbox/answer",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/seen 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/inbox/seen",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/seen 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/inbox/seen",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true,\"seen\":0}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/seen 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/inbox/seen",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/inbox/seen 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/inbox/seen",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/undo 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/undo",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/undo 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/undo",
+    "res": {
+      "status": 404,
+      "error": "nothing to undo there",
+      "code": "no-undo",
+      "text": "{\"error\":\"nothing to undo there\",\"code\":\"no-undo\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/undo 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/undo",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/undo 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/undo",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/update 沒登入",
+    "kind": "anon",
+    "key": "POST /api/sharing/update",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/update 一般家人",
+    "kind": "family",
+    "key": "POST /api/sharing/update",
+    "res": {
+      "status": 409,
+      "error": "the consent text changed, please read it again",
+      "code": "consent-outdated",
+      "text": "{\"error\":\"the consent text changed, please read it again\",\"code\":\"consent-outdated\",\"consent\":{\"kind\":\"trainer\",\"v\":1,\"hash\":\"bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677\",\"text\":\"You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read.\"}}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/update 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/sharing/update",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/sharing/update 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/sharing/update",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens 沒登入",
+    "kind": "anon",
+    "key": "POST /api/tokens",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens 一般家人",
+    "kind": "family",
+    "key": "POST /api/tokens",
+    "res": {
+      "status": 400,
+      "error": "a token needs at least one thing it may see",
+      "code": "nothing-granted",
+      "text": "{\"error\":\"a token needs at least one thing it may see\",\"code\":\"nothing-granted\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/tokens",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/tokens",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens/revoke 沒登入",
+    "kind": "anon",
+    "key": "POST /api/tokens/revoke",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens/revoke 一般家人",
+    "kind": "family",
+    "key": "POST /api/tokens/revoke",
+    "res": {
+      "status": 200,
+      "error": null,
+      "code": null,
+      "text": "{\"ok\":true,\"revoked\":0,\"tokens\":[]}"
+    }
+  },
+  {
+    "step": "POST /api/tokens/revoke 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/tokens/revoke",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/tokens/revoke 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/tokens/revoke",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/assign 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/assign",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/assign 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/assign",
+    "res": {
+      "status": 400,
+      "error": "one to 50 members",
+      "code": "members",
+      "text": "{\"error\":\"one to 50 members\",\"code\":\"members\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/assign 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/assign",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/assign 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/assign",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/codes",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/codes",
+    "res": {
+      "status": 403,
+      "error": "you cannot invite members here",
+      "code": "not-trainer",
+      "text": "{\"error\":\"you cannot invite members here\",\"code\":\"not-trainer\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/codes",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/codes",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes/revoke 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/codes/revoke",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes/revoke 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/codes/revoke",
+    "res": {
+      "status": 404,
+      "error": "no such code",
+      "code": "no-code",
+      "text": "{\"error\":\"no such code\",\"code\":\"no-code\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes/revoke 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/codes/revoke",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/codes/revoke 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/codes/revoke",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/comment 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/comment",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/comment 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/comment",
+    "res": {
+      "status": 404,
+      "error": "no such member",
+      "code": "not-found",
+      "text": "{\"error\":\"no such member\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/comment 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/comment",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/comment 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/comment",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/disconnect 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/disconnect",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/disconnect 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/disconnect",
+    "res": {
+      "status": 404,
+      "error": "no such member",
+      "code": "no-grant",
+      "text": "{\"error\":\"no such member\",\"code\":\"no-grant\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/disconnect 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/disconnect",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/disconnect 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/disconnect",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/ops 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/ops",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/ops 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/ops",
+    "res": {
+      "status": 404,
+      "error": "no such member",
+      "code": "not-found",
+      "text": "{\"error\":\"no such member\",\"code\":\"not-found\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/ops 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/ops",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/ops 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/ops",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/requests/answer 沒登入",
+    "kind": "anon",
+    "key": "POST /api/trainer/requests/answer",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/requests/answer 一般家人",
+    "kind": "family",
+    "key": "POST /api/trainer/requests/answer",
+    "res": {
+      "status": 404,
+      "error": "no such request",
+      "code": "no-request",
+      "text": "{\"error\":\"no such request\",\"code\":\"no-request\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/requests/answer 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/trainer/requests/answer",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/trainer/requests/answer 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/trainer/requests/answer",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /mcp 沒登入",
+    "kind": "anon",
+    "key": "POST /mcp",
+    "res": {
+      "status": 401,
+      "error": {
+        "code": -32000,
+        "message": "an openGym API token is needed (Authorization: Bearer ogt_…)"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"an openGym API token is needed (Authorization: Bearer ogt_…)\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "POST /mcp 一般家人",
+    "kind": "family",
+    "key": "POST /mcp",
+    "res": {
+      "status": 401,
+      "error": {
+        "code": -32000,
+        "message": "an openGym API token is needed (Authorization: Bearer ogt_…)"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"an openGym API token is needed (Authorization: Bearer ogt_…)\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "POST /mcp 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /mcp",
+    "res": {
+      "status": 403,
+      "error": {
+        "code": -32000,
+        "message": "origin not allowed"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"origin not allowed\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "POST /mcp 亂送內容",
+    "kind": "garbage",
+    "key": "POST /mcp",
+    "res": {
+      "status": 401,
+      "error": {
+        "code": -32000,
+        "message": "an openGym API token is needed (Authorization: Bearer ogt_…)"
+      },
+      "code": null,
+      "text": "{\"jsonrpc\":\"2.0\",\"error\":{\"code\":-32000,\"message\":\"an openGym API token is needed (Authorization: Bearer ogt_…)\"},\"id\":null}"
+    }
+  },
+  {
+    "step": "PUT /api/data 沒登入",
+    "kind": "anon",
+    "key": "PUT /api/data",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "PUT /api/data 一般家人",
+    "kind": "family",
+    "key": "PUT /api/data",
+    "res": {
+      "status": 400,
+      "error": "state required",
+      "code": null,
+      "text": "{\"error\":\"state required\"}"
+    }
+  },
+  {
+    "step": "PUT /api/data 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "PUT /api/data",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "PUT /api/data 亂送內容",
+    "kind": "garbage",
+    "key": "PUT /api/data",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "PUT /api/token/data 沒登入",
+    "kind": "anon",
+    "key": "PUT /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "PUT /api/token/data 一般家人",
+    "kind": "family",
+    "key": "PUT /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "PUT /api/token/data 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "PUT /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  },
+  {
+    "step": "PUT /api/token/data 亂送內容",
+    "kind": "garbage",
+    "key": "PUT /api/token/data",
+    "res": {
+      "status": 401,
+      "error": "token not accepted",
+      "code": "token-invalid",
+      "text": "{\"error\":\"token not accepted\",\"code\":\"token-invalid\"}"
+    }
+  }
+]
