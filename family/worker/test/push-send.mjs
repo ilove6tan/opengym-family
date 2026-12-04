@@ -105,6 +105,9 @@ clock += 600000; sent.length = 0; await box.alarm();
 // 這時手機那個（120 秒）也到期：手機一封＋沒代號那個寄給手機和平板
 check('沒代號的倒數：寄給這個人全部裝置（原版 deviceId 沒給）', JSON.stringify(sent.sort()) === JSON.stringify(['https://fcm.googleapis.com/tablet', 'https://web.push.apple.com/phone', 'https://web.push.apple.com/phone']) && (await ks()).length === 0 && alarmAt === null, sent.join(','));
 check('推播內容用原版文字', JSON.stringify(restTimerPush('en', 'Squat')).includes('Squat'));
+// D29：三則原版沒有繁中的推播，家人（zh-TW）收到繁中
+const { testPush, dayReminderPush } = await import('../../../api/push-messages.js');
+check('繁中：休息結束、測試通知、今天的課表提醒（D29）', restTimerPush('zh-TW').title.startsWith('休息結束') && testPush('zh-TW').body.startsWith('測試通知') && dayReminderPush('zh-TW', null).title === '今天有排訓練' && restTimerPush('en').title === 'Rest over 💪');
 globalThis.fetch = realFetch; Date.now = realNow;
 
 console.log(`寄推播和休息倒數 ${pass + fail} 項，通過 ${pass}，失敗 ${fail}`);

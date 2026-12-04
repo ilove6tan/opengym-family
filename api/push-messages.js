@@ -26,6 +26,15 @@ const COPY = {
     dayRoutineSuffix: 'hari ini',
     dayBody: 'Sudah ada di jadwalmu. Ayo mulai latihan 💪',
   },
+  // 家庭健身版加的（D29）：原版這三則沒有繁中，字句取自原版前端 locales/zh-TW.js 的用語
+  'zh-TW': {
+    restTitle: '休息結束 💪',
+    restBody: '該做下一組了。',
+    testBody: '測試通知 ✅ 通知會長這樣。',
+    dayFallbackTitle: '今天有排訓練',
+    dayRoutineSuffix: '今天',
+    dayBody: '在你的計畫裡，開練吧 💪',
+  },
   cs: {
     restTitle: 'Pauza skončila 💪',
     restBody: 'Čas na další sérii.',
