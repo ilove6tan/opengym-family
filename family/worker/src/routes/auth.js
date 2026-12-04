@@ -14,6 +14,8 @@ import { dropLinksStmt } from '../store/device-links.js';
 import { getCred, credInsert, touchCred, transportsOf } from '../store/passkeys.js';
 import { validInvite, burnInviteStmt } from '../store/invites.js';
 import { verifyError, isMisconfigured } from '../verify-error.js';
+import { dropAllSubsStmt } from '../store/push.js';
+
 
 const verifyAnswer = (cfg, e) => ({
   error: verifyError(e, { rpId: cfg.RP_ID, origin: cfg.ORIGIN }),
@@ -153,12 +155,12 @@ export const authRoutes = {
   // 原版 2790
   'POST /api/logout': async ({ cfg }) => json(200, { ok: true }, { 'Set-Cookie': clearCookie(cfg) }),
 
-  // 原版 2802。原版同時清掉配對碼、換機碼、個人金鑰、推播訂閱；換機碼第 3 段補上，
-  // 個人金鑰、推播訂閱在第 5、6 段才有，做那幾段時要回來這裡補（現況已知問題）
+  // 原版 2802。原版同時清掉配對碼、換機碼、個人金鑰、推播訂閱；換機碼第 3 段、推播訂閱第 5 段補上，
+  // 個人金鑰第 6 段才有，做那段時要回來這裡補（現況已知問題）
   'POST /api/logout/all': async (ctx) => {
     const user = await readSession(ctx);
     if (!user) return json(401, { error: 'not signed in' });
-    await ctx.db.batch([bumpSessionStmt(ctx.db, user.id), dropLinksStmt(ctx.db, user.id)]);
+    await ctx.db.batch([bumpSessionStmt(ctx.db, user.id), dropLinksStmt(ctx.db, user.id), dropAllSubsStmt(ctx.db, user.id)]);
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie(ctx.cfg) });
   },
 };

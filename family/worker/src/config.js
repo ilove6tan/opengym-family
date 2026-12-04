@@ -22,5 +22,10 @@ export function configOf(env) {
     SECURE: /^https:/i.test(ORIGIN) ? ' Secure;' : '',
     SAME_SITE: /^strict$/i.test(env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax',
     SECRET: env.SESSION_SECRET,
+    // 第 5 段推播：鑰匙放 Cloudflare 機密設定（原版放 data/vapid.json、沒有就自己產生）
+    // 簽章裡的聯絡方式照原版：VAPID_SUBJECT 沒設時，https 網站用網址，本機用 mailto:admin@localhost
+    VAPID: env.VAPID_PUBLIC && env.VAPID_PRIVATE
+      ? { publicKey: env.VAPID_PUBLIC, privateKey: env.VAPID_PRIVATE, subject: env.VAPID_SUBJECT || (/^https:/i.test(ORIGIN) ? ORIGIN : 'mailto:admin@localhost') }
+      : null,
   };
 }

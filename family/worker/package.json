@@ -5,14 +5,15 @@
   "scripts": {
     "build:assets": "node scripts/build-assets.mjs",
     "dev": "wrangler dev --env localtest --port 8787",
-    "test": "node --no-warnings test/row-lite.mjs && node --no-warnings test/member-doc.mjs 150 && node --no-warnings test/share-store.mjs 200 && node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node --no-warnings test/races.mjs && node test/compare.mjs && node --no-warnings test/compare-d.mjs",
-    "test:deep": "node --no-warnings test/member-doc.mjs 1000 99 && node test/equiv.mjs 3000 777 && node test/two-phones.mjs 1000 99",
+    "test": "node --no-warnings test/row-lite.mjs && node --no-warnings test/member-doc.mjs 150 && node --no-warnings test/share-store.mjs 200 && node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node --no-warnings test/races.mjs && node test/compare.mjs && node --no-warnings test/compare-d.mjs && node --no-warnings test/webpush.mjs && node --no-warnings test/push-send.mjs && node --no-warnings test/ticks.mjs 40 && node --no-warnings test/compare-e.mjs",
+    "test:deep": "node --no-warnings test/member-doc.mjs 1000 99 && node test/equiv.mjs 3000 777 && node test/two-phones.mjs 1000 99 && node --no-warnings test/ticks.mjs 300 99",
     "bench": "node test/bench-cpu.mjs"
   },
   "dependencies": {
     "@simplewebauthn/server": "^13.3.3"
   },
   "devDependencies": {
+    "web-push": "3.6.7",
     "wrangler": "^4.170.0"
   }
 }

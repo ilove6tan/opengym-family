@@ -7,7 +7,7 @@
 // 刻意跟原版不同（改動單第 4 節、D22～D24）：
 //   不做健身房、館長（/api/sharing/leave、/api/gym*、/api/trainer/leave-gym 都沒有）
 //   同意書預設的課表等級是「直接改」（FAMILY_DEFAULTS，D24）
-//   推播先不送（推播在別段），收件匣照寫；活動紀錄（audit）第二批才有，這裡不記
+//   推播第 5 段接上（原版 notify.push）；活動紀錄（audit）第二批才有，這裡不記
 //   照片（R2）還沒做：照片類別照原版保留，教練點照片一律「沒有這張」
 // 每一段旁邊註明原版行號，對照組 baseline/scenario-d.mjs 逐步比回應
 import { json, readBody } from '../http.js';
@@ -25,6 +25,9 @@ import { summarize, project, customNames, progressPhotos } from '../../../../api
 import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError, OP_CATEGORY, customCopy, routineCopy } from '../../../../api/trainers/ops.js';
 import { originFor } from '../../../../api/origin.js';
 import { BUDGETS } from '../../../../api/budgets.js';
+import { trainerPush } from '../../../../api/trainers/notify.js';
+import { topFields } from '../store/docs.js';
+import { sendPush } from '../push/send.js';
 
 const DAY = 86400000;
 const UNDO_DAYS = 30;
@@ -55,14 +58,24 @@ async function setup(ctx) {
   const log = createShareStore(ctx.db);
   const nameOf = uid => userById(uid)?.name || '';
   const person = uid => ({ id: uid, name: nameOf(uid) });
-  // 原版 notify.notice：收件匣加一行（推播先不送）
-  const notice = (uid, kind, { from = null, names = [], grantId = null, extra = null } = {}) =>
-    log.addInbox(uid, { kind: 'notice', notice: kind, names: names.map(n => String(n || '').slice(0, 60)), ...(from ? { from } : {}), ...(grantId ? { grantId } : {}), ...(extra || {}) });
+  // 原版 notify.push：用對方的語言寄一則推播；不等它寄完（推播服務慢或掛掉不拖住請求），失敗只記一行
+  const push = (uid, kind, names = [], body = null) => ctx.waitUntil((async () => {
+    try {
+      const p = trainerPush((await topFields(ctx.db, uid, ['lang'])).lang || 'en', kind, names, body);
+      if (p) await sendPush(ctx.db, ctx.cfg, uid, p, undefined, ctx.pushOpts);
+    } catch (e) { console.error('trainer push', e.message); }
+  })());
+  // 原版 notify.notice：收件匣加一行，再寄推播
+  const notice = async (uid, kind, { from = null, names = [], grantId = null, extra = null } = {}) => {
+    const row = await log.addInbox(uid, { kind: 'notice', notice: kind, names: names.map(n => String(n || '').slice(0, 60)), ...(from ? { from } : {}), ...(grantId ? { grantId } : {}), ...(extra || {}) });
+    push(uid, kind, names);
+    return row;
+  };
   // 原版 pausedWhy：沒有健身房，只剩「教練身分被拿掉」這一種暫停
   const pausedWhy = g => (g.status === 'active' && g.kind === 'trainer' && !g.gymId && !org.isFreeTrainer(g.granteeId) ? 'not-trainer' : null);
   const lapseSuggestions = (memberId, grantIds) => log.updateInbox(memberId,
     i => i.status === 'open' && i.kind === 'suggest' && grantIds.includes(i.grantId), { status: 'expired', answeredAt: Date.now() });
-  return { users, userById, org, save, perms, log, nameOf, person, notice, pausedWhy, lapseSuggestions };
+  return { users, userById, org, save, perms, log, nameOf, person, push, notice, pausedWhy, lapseSuggestions };
 }
 
 // 原版 guard：教練功能開著、有登入、沒超過次數，再交給 fn；OrgError、OpError 照原版變成回應
@@ -153,6 +166,7 @@ async function suggest(ctx, t, member, ops, by, grantId, message) {
   const preview = applyOps(JSON.parse(JSON.stringify(S)), ops, { by, t: Date.now() }).map(r => r.summary);
   const item = await t.log.addInbox(member.id, { kind: 'suggest', from: by, grantId, ops, summary: preview, cats: [...new Set(ops.map(o => OP_CATEGORY[o.op]))], ...(message ? { message } : {}) });
   await t.log.append(member.id, { ev: 'suggest.new', actor: by, cat: item.cats[0], msg: summaryLine(preview) });
+  t.push(member.id, 'suggest', [by.name]);
   return item;
 }
 // 原版 triage：每個操作照這一類能做到哪裡分成直接改、建議、擋掉
@@ -387,7 +401,10 @@ export const trainerRoutes = {
     const by = label(user);
     const message = text(body.message, 300);
     let undo = null, item = null;
-    if (tri.apply.length) undo = (await applyFor(ctx, t, member, tri.apply, by, { grantId: tri.via })).undo;
+    if (tri.apply.length) {
+      undo = (await applyFor(ctx, t, member, tri.apply, by, { grantId: tri.via })).undo;
+      t.push(member.id, 'change', [user.name]);
+    }
     if (tri.sugg.length) item = await suggest(ctx, t, member, tri.sugg, by, tri.via, message);
     return json(200, { ok: true, applied: tri.apply.length, suggested: tri.sugg.length, refused: tri.refused.length, undoId: undo?.id || null, suggestionId: item?.id || null });
   }),
@@ -421,6 +438,7 @@ export const trainerRoutes = {
         if (a.ok) {
           await applyFor(ctx, t, member, ops, by, { grantId: a.via });
           if (message) await t.log.addInbox(mid, { kind: 'comment', from: by, grantId: a.via, text: message, about: routine.name });
+          t.push(mid, 'change', [user.name]);
           results.push({ memberId: mid, name, outcome: 'applied' });
         } else {
           await suggest(ctx, t, member, ops, by, s.via, message);
@@ -451,6 +469,7 @@ export const trainerRoutes = {
     const by = actorOf(user);
     const item = await t.log.addInbox(member.id, { kind: 'comment', from: by, grantId: may.via, workoutId: String(body.workoutId), workout: { d: w.d, name: String(w.name || '').slice(0, 80) }, text: msg });
     await t.log.append(member.id, { ev: 'trainer.comment', actor: by, cat: 'workouts' });
+    t.push(member.id, 'comment', [user.name], msg);
     return json(200, { ok: true, id: item.id });
   }),
 

@@ -158,3 +158,12 @@ export async function docStats(db, uid) {
   const lastSync = Math.max(topOf._ts != null ? tsOf(topOf._ts) : 0, meta?.pulled || 0) || null;
   return { unit, lastSync, bytes, counts };
 }
+
+/** 讀某人資料最上層的幾個欄位（例如 lang、reminder），不讀清單；沒有的欄位不出現 */
+export async function topFields(db, uid, names) {
+  const q = names.map(() => '?').join(', ');
+  const rows = (await db.prepare(`SELECT k, data FROM doc_rows WHERE user_id = ? AND p = ? AND gone = 0 AND k IN (${q})`).bind(uid, TOP, ...names).all()).results;
+  const out = {};
+  for (const r of rows) { try { out[r.k] = JSON.parse(r.data); } catch { /* 壞掉的欄位當沒有 */ } }
+  return out;
+}

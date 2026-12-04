@@ -1,0 +1,1084 @@
+[
+  {
+    "step": "E01 公鑰（沒登入也拿得到）",
+    "who": "anon",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/public-key"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "keyShape": true
+      }
+    }
+  },
+  {
+    "step": "E02 沒登入不能訂閱",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E03 少了鑰匙",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid subscription"
+      }
+    }
+  },
+  {
+    "step": "E04 不是 https",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "endpoint must be an https:// URL"
+      }
+    }
+  },
+  {
+    "step": "E05 內網位址",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "endpoint must not point at a private address"
+      }
+    }
+  },
+  {
+    "step": "E06 localhost（原版訂閱時不擋，寄的時候才擋）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E07 網址太長",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "endpoint is too long"
+      }
+    }
+  },
+  {
+    "step": "E08 鑰匙有怪字",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid subscription keys"
+      }
+    }
+  },
+  {
+    "step": "E09 鑰匙太長",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid subscription keys"
+      }
+    }
+  },
+  {
+    "step": "E10 Charlie 手機訂閱（帶裝置代號）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E11 查狀態：有、裝置代號",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": "phone-charlie-1"
+      }
+    }
+  },
+  {
+    "step": "E12 查別的網址：沒有",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": false
+      }
+    }
+  },
+  {
+    "step": "E13 沒登入查狀態",
+    "who": "anon",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E14 爸用同一個網址、不同鑰匙：擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "this subscription belongs to another account"
+      }
+    }
+  },
+  {
+    "step": "E15 爸看不到 Charlie 的訂閱",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": false
+      }
+    }
+  },
+  {
+    "step": "E16 再送一次不帶代號（開機重送）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E17 代號還在",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": "phone-charlie-1"
+      }
+    }
+  },
+  {
+    "step": "E18 爸用同一組鑰匙（同一台手機換帳號）：搬過去",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E19 Charlie 那邊沒了",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": false
+      }
+    }
+  },
+  {
+    "step": "E20 爸這邊有、代號跟著搬",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": "phone-charlie-1"
+      }
+    }
+  },
+  {
+    "step": "E21 Charlie 取消爸的訂閱：不算數",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/unsubscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E22 爸的還在",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": "phone-charlie-1"
+      }
+    }
+  },
+  {
+    "step": "E23 Charlie 重新訂閱自己的電腦",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/subscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E24 媽訂了 21 個：最舊的被擠掉",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": false
+      }
+    }
+  },
+  {
+    "step": "E25 第 2 個還在",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": null
+      }
+    }
+  },
+  {
+    "step": "E26 第 21 個在",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": true,
+        "deviceId": null
+      }
+    }
+  },
+  {
+    "step": "E27 媽取消第 21 個",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/unsubscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E28 第 21 個沒了",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/push/status?endpoint=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "subscribed": false
+      }
+    }
+  },
+  {
+    "step": "E29 取消時不帶網址",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/unsubscribe"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E30 沒登入回報",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/activity"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E31 爸開始練",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/activity"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E32 媽開始練（名字超長、數字亂給）",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/activity"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E33 管理頁：誰有推播、誰在練（只有開始時間）",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "HBUlic6NRtTJqPUA",
+            "name": "Charlie測試",
+            "created": "2026-12-04T03:08:02.680Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "u5wKx7NMalOJjr1y",
+            "name": "爸測試",
+            "created": "2026-12-04T03:08:02.686Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": {
+              "startedAt": 1796353082785
+            }
+          },
+          {
+            "id": "XknWJMi9sFDqIi_J",
+            "name": "媽測試",
+            "created": "2026-12-04T03:08:02.691Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": {
+              "startedAt": 1796353682768
+            }
+          },
+          {
+            "id": "6o8NLHFvCITeCR9N",
+            "name": "女朋友測試",
+            "created": "2026-12-04T03:08:02.695Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "trainers": true,
+        "now": 1796353682769
+      }
+    }
+  },
+  {
+    "step": "E34 爸畫面收到背景",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/activity"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E35 媽離開訓練畫面",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/activity"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E36 管理頁：爸還在（45 秒內）、媽不在",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "HBUlic6NRtTJqPUA",
+            "name": "Charlie測試",
+            "created": "2026-12-04T03:08:02.680Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "u5wKx7NMalOJjr1y",
+            "name": "爸測試",
+            "created": "2026-12-04T03:08:02.686Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": {
+              "startedAt": 1796353082785
+            }
+          },
+          {
+            "id": "XknWJMi9sFDqIi_J",
+            "name": "媽測試",
+            "created": "2026-12-04T03:08:02.691Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "6o8NLHFvCITeCR9N",
+            "name": "女朋友測試",
+            "created": "2026-12-04T03:08:02.695Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "trainers": true,
+        "now": 1796353682771
+      }
+    }
+  },
+  {
+    "step": "E37 管理頁單人：有推播",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "u5wKx7NMalOJjr1y",
+          "name": "爸測試",
+          "created": "2026-12-04T03:08:02.686Z",
+          "disabled": false,
+          "admin": false,
+          "owner": false,
+          "invitedBy": null,
+          "recoveryUntil": null
+        },
+        "unit": "kg",
+        "lastSync": null,
+        "hasPush": true,
+        "bytes": 0,
+        "counts": {
+          "workouts": 0,
+          "bodyweight": 0,
+          "measurements": 0,
+          "routines": 0
+        },
+        "roles": {
+          "freeTrainer": false,
+          "staff": [],
+          "memberOf": []
+        },
+        "grants": 0,
+        "data_view": false
+      }
+    }
+  },
+  {
+    "step": "E38 管理頁單人：沒推播",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "6o8NLHFvCITeCR9N",
+          "name": "女朋友測試",
+          "created": "2026-12-04T03:08:02.695Z",
+          "disabled": false,
+          "admin": false,
+          "owner": false,
+          "invitedBy": null,
+          "recoveryUntil": null
+        },
+        "unit": "kg",
+        "lastSync": null,
+        "hasPush": false,
+        "bytes": 0,
+        "counts": {
+          "workouts": 0,
+          "bodyweight": 0,
+          "measurements": 0,
+          "routines": 0
+        },
+        "roles": {
+          "freeTrainer": false,
+          "staff": [],
+          "memberOf": []
+        },
+        "grants": 0,
+        "data_view": false
+      }
+    }
+  },
+  {
+    "step": "E39 沒登入設倒數",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E40 沒給秒數",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "seconds required"
+      }
+    }
+  },
+  {
+    "step": "E41 秒數是 0",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "seconds required"
+      }
+    }
+  },
+  {
+    "step": "E42 秒數是物件",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "seconds required"
+      }
+    }
+  },
+  {
+    "step": "E43 設 90 秒（字串也行）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E44 設超過一小時",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E45 取消這台",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer/cancel"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E46 全部取消",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer/cancel"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E47 沒登入取消",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer/cancel"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E48 第 60 次還可以",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E49 第 61 次擋下",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/rest-timer"
+    },
+    "res": {
+      "status": 429,
+      "body": {
+        "error": "too many requests, try again later",
+        "code": "locked",
+        "retryAfter": 60
+      }
+    }
+  },
+  {
+    "step": "E50 沒登入",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/test"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "E51 第 10 次還可以",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/test"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E52 第 11 次擋下",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/push/test"
+    },
+    "res": {
+      "status": 429,
+      "body": {
+        "error": "too many requests, try again later",
+        "code": "locked",
+        "retryAfter": 600
+      }
+    }
+  },
+  {
+    "step": "E53 停用媽",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/disable"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "XknWJMi9sFDqIi_J",
+        "disabled": true
+      }
+    }
+  },
+  {
+    "step": "E54 管理頁：媽不在練了、推播還在",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "HBUlic6NRtTJqPUA",
+            "name": "Charlie測試",
+            "created": "2026-12-04T03:08:02.680Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "u5wKx7NMalOJjr1y",
+            "name": "爸測試",
+            "created": "2026-12-04T03:08:02.686Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "XknWJMi9sFDqIi_J",
+            "name": "媽測試",
+            "created": "2026-12-04T03:08:02.691Z",
+            "disabled": true,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "6o8NLHFvCITeCR9N",
+            "name": "女朋友測試",
+            "created": "2026-12-04T03:08:02.695Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "trainers": true,
+        "now": 1796353682836
+      }
+    }
+  },
+  {
+    "step": "E55 爸登出所有裝置",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/logout/all"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "E56 管理頁：爸的推播沒了",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/users"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "users": [
+          {
+            "id": "HBUlic6NRtTJqPUA",
+            "name": "Charlie測試",
+            "created": "2026-12-04T03:08:02.680Z",
+            "disabled": false,
+            "admin": true,
+            "owner": true,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "u5wKx7NMalOJjr1y",
+            "name": "爸測試",
+            "created": "2026-12-04T03:08:02.686Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          },
+          {
+            "id": "XknWJMi9sFDqIi_J",
+            "name": "媽測試",
+            "created": "2026-12-04T03:08:02.691Z",
+            "disabled": true,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": true,
+            "live": null
+          },
+          {
+            "id": "6o8NLHFvCITeCR9N",
+            "name": "女朋友測試",
+            "created": "2026-12-04T03:08:02.695Z",
+            "disabled": false,
+            "admin": false,
+            "owner": false,
+            "invitedBy": null,
+            "workouts": 0,
+            "lastSync": null,
+            "hasPush": false,
+            "live": null
+          }
+        ],
+        "invite_only": false,
+        "data_view": false,
+        "trainers": true,
+        "now": 1796353682839
+      }
+    }
+  }
+]

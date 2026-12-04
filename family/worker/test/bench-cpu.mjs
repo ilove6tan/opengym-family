@@ -9,6 +9,11 @@ import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { FakePasskey } from './fake-passkey.mjs';
 import { docToRows, diffRows } from '../../shared/sync-rows.js';
+import crypto from 'node:crypto';
+import { createRequire } from 'node:module';
+import { PushBox } from '../src/push/box.js';
+import { runTick } from '../src/push/ticks.js';
+const vk = createRequire(import.meta.url)('web-push').generateVAPIDKeys();
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const sqlite = new DatabaseSync(':memory:');
@@ -42,7 +47,7 @@ const DB = {
   },
 };
 const ORIGIN = 'http://localhost:8787';
-const env = { DB, ORIGIN, RP_ID: 'localhost', INVITE_ONLY: '1', FIRST_USER_ADMIN: '1', ALLOW_GUEST: '0', DEFAULT_LANG: 'zh-TW', TRAINERS: 'on', SESSION_SECRET: 'x'.repeat(64) };
+const env = { DB, ORIGIN, RP_ID: 'localhost', INVITE_ONLY: '1', FIRST_USER_ADMIN: '1', ALLOW_GUEST: '0', DEFAULT_LANG: 'zh-TW', TRAINERS: 'on', SESSION_SECRET: 'x'.repeat(64), VAPID_PUBLIC: vk.publicKey, VAPID_PRIVATE: vk.privateKey };
 
 const times = {}, jsTimes = {};
 // 來源地址：帳號類接口每個地址每分鐘限 60 次，量時間時每回合換一個地址，不讓限制擋住
@@ -169,6 +174,61 @@ for (let i = 0; i < ROUNDS; i++) {
   await call('u0', 'GET', '/api/sharing/inbox');
   await call('u0', 'GET', '/api/sharing/log');
   await call('u0', 'POST', '/api/sharing/undo', { id: op.body.undoId, force: true });
+}
+
+// ---------- 第 5 段：推播（每人 5 年份） ----------
+// 盒子用記憶體版（跟 Cloudflare 一樣每人一個），推播服務換成假的（只回 201，不花網路）
+{
+  const boxes = new Map();
+  let pushes = 0;
+  env.PUSH_FETCH = async () => { pushes++; return new Response('', { status: 201 }); };
+  env.PUSH_BOX = { idFromName: n => n, get: id => ({ fetch: async (url, init) => {
+    if (!boxes.has(id)) { const m = new Map(); boxes.set(id, new PushBox({ storage: { get: async k => structuredClone(m.get(k)), put: async (k, v) => m.set(k, structuredClone(v)), setAlarm: async () => {}, deleteAlarm: async () => {} } }, env)); }
+    return boxes.get(id).fetch(new Request(url, init));
+  } }) };
+  // 一台真鑰匙的假手機
+  const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
+  const subOf = i => ({ endpoint: 'https://web.push.apple.com/bench-' + i, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } });
+  // 爸的提醒現在到時間：每天都排課、時間是現在、UTC
+  const now = new Date();
+  const hhmm = now.toISOString().slice(11, 16);
+  const cur = (await call('u0', 'GET', '/api/data', undefined, { noTime: true })).body;
+  const remind = structuredClone(cur.state);
+  remind.reminder = { on: true, time: hhmm, tz: 'UTC', nudge: false };
+  remind.week = Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map(d => [d, [remind.routines[0].id]]));
+  const up = await call('u0', 'PUT', '/api/data', { baseRev: cur.rev, stamped: true, ...diffRows(docToRows(cur.state), docToRows(remind)) }, { noTime: true });
+  if (up.status !== 200) throw new Error('放提醒設定失敗 ' + JSON.stringify(up.body));
+  for (const who of family) await call(who, 'POST', '/api/push/subscribe', { subscription: subOf(who), deviceId: 'dev-' + who + '-01' }, { noTime: true });
+  const u0id = users.find(u => u.name === '家人0').id;
+  const timeIt = async (name, f) => {
+    const t0 = process.cpuUsage(), s0 = sqlMs;
+    await f();
+    const d = process.cpuUsage(t0), ms = (d.user + d.system) / 1000;
+    (times[name] ||= []).push(ms); (jsTimes[name] ||= []).push(ms - (sqlMs - s0));
+  };
+  for (let i = 0; i < ROUNDS; i++) {
+    ip = '10.0.2.' + i;
+    await call('u1', 'POST', '/api/push/subscribe', { subscription: subOf('x' + (i % 3)), deviceId: 'dev-u1-02' });
+    await call('u1', 'GET', '/api/push/status?endpoint=' + encodeURIComponent(subOf('x0').endpoint));
+    await call('u1', 'POST', '/api/activity', { active: true, name: '腿日', startedAt: Date.now() });
+    await call('u1', 'POST', '/api/push/rest-timer', { seconds: 90, deviceId: 'dev-u1-02', next: '深蹲' });
+    await call('u1', 'POST', '/api/push/rest-timer/cancel', { deviceId: 'dev-u1-02' });
+    // 一人 10 分鐘 10 次，輪流換人按
+    await call(['u2', 'owner', 'u1'][Math.floor(i / 10)], 'POST', '/api/push/test', {});
+    // 定時排程：4 人只讀設定篩人（每次清掉「今天寄過了」，爸每次都到時間）
+    sqlite.prepare("UPDATE users SET data = json_remove(data, '$.lastReminder') WHERE id = ?").run(u0id);
+    await timeIt('定時排程：篩人（4 人）', () => runTick(env, { runUser: async () => {} }));
+    // 盒子裡：讀爸 5 年份精簡資料、判斷、寫「寄過了」、加密簽章寄 1 封
+    await timeIt('盒子：爸的提醒（5 年份，寄 1 封）', () => boxes.get(u0id) ? boxes.get(u0id).tick(u0id) : new PushBox({ storage: {} }, env).tick(u0id));
+    // 休息時間到：盒子鬧鐘寄 1 封
+    const b = env.PUSH_BOX.get(u0id);
+    await b.fetch('https://push-box/', { method: 'POST', body: JSON.stringify({ op: 'schedule', args: [u0id, 'dev-u0-01', -1, 'zh-TW', null] }) });
+    const box = boxes.get(u0id);
+    await timeIt('盒子：休息時間到（寄 1 封）', () => box.alarm());
+  }
+  // 每回合：測試推播 1 人（1～2 封）、提醒 1 封、休息時間到 1 封；少了就是沒真的寄、量到的是空轉
+  if (pushes < ROUNDS * 3) throw new Error(`假推播服務只收到 ${pushes} 封，應該至少 ${ROUNDS * 3}`);
+  console.log(`第 5 段：假推播服務收到 ${pushes} 封`);
 }
 
 // 刪一個 5 年份的帳號（刪的列最多，一次量）

@@ -76,7 +76,7 @@ export const notLastAdmin = uid => ({
         OR (SELECT COUNT(*) FROM users WHERE id <> ?) = 0)`,
   binds: [uid, uid, uid],
 });
-/** 原版 removeAccount：帳號、Face ID、換機碼、每人資料一批刪掉；用掉的邀請碼留著（原版也留）
+/** 原版 removeAccount：帳號、Face ID、換機碼、每人資料、推播訂閱、正在練一批刪掉；用掉的邀請碼留著（原版也留）
  *  when：每一句都加的條件（例如「不是最後一個管理員」）；條件在同一批裡判斷，兩個人同時刪也不會刪光管理員
  *  最後一句刪 users，看它的 changes 就知道有沒有刪成 */
 export const removeAccountStmts = (db, uid, when = null) => {
@@ -87,6 +87,9 @@ export const removeAccountStmts = (db, uid, when = null) => {
     db.prepare(`DELETE FROM device_links WHERE user_id = ?${w}`).bind(uid, ...b),
     db.prepare(`DELETE FROM doc_rows WHERE user_id = ?${w}`).bind(uid, ...b),
     db.prepare(`DELETE FROM docs WHERE user_id = ?${w}`).bind(uid, ...b),
+    // 第 5 段：推播訂閱、正在練（原版 removeAccount 一起清）；休息倒數不用清，時間到找不到訂閱就不寄
+    db.prepare(`DELETE FROM push_subs WHERE user_id = ?${w}`).bind(uid, ...b),
+    db.prepare(`DELETE FROM presence WHERE user_id = ?${w}`).bind(uid, ...b),
     db.prepare(`DELETE FROM users WHERE id = ?${w}`).bind(uid, ...b),
   ];
 };

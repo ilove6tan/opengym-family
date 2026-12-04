@@ -7,6 +7,8 @@ import { isAdmin, isOwner, ownerId, namesOf, getUser, listUsers, setFlagStmt, re
 import { usersWithStats, docStats } from '../store/docs.js';
 import { recoveryUntil, createLinkStmts, dropLinksStmt, RECOVERY_TTL_MS } from '../store/device-links.js';
 import { listInvites, findInvite, insertInvite, deleteUnusedInvite } from '../store/invites.js';
+import { usersWithSubs, allLive, hasSubs, presenceDropStmt } from '../store/push.js';
+
 
 async function requireAdmin(ctx) {
   const user = await readSession(ctx);
@@ -27,7 +29,8 @@ async function issueRecovery(ctx, target, by, byOwner) {
   const when = { sql: `EXISTS (SELECT 1 FROM users WHERE id = ? AND disabled = 0${byOwner ? '' : ' AND admin = 0'})`, binds: [target.id] };
   const made = createLinkStmts(db, target.id, Date.now(), RECOVERY_TTL_MS, { kind: 'recovery', by: by ? by.id : 'server' }, when);
   const bump = db.prepare(`UPDATE users SET data = json_set(data, '$.sv', COALESCE(json_extract(data, '$.sv'), 0) + 1) WHERE id = ? AND ${when.sql}`).bind(target.id, ...when.binds);
-  const res = await db.batch([bump, ...made.stmts]);
+  // 原版也把他從「正在練」拿掉（寫入條件一樣，失敗就不拿）
+  const res = await db.batch([bump, db.prepare(`DELETE FROM presence WHERE user_id = ? AND ${when.sql}`).bind(target.id, ...when.binds), ...made.stmts]);
   return res.at(-1).meta.changes === 1 ? made : null;
 }
 const bodyUser = async (ctx) => {
@@ -38,16 +41,17 @@ const noSuchUser = () => json(404, { error: 'no such user' });
 
 export const adminRoutes = {
   // 原版 3398：全家清單。原版要整份讀每人資料數訓練次數，這裡直接數列（B02 邊界）
-  // 「正在練」是第二批、推播是第 5 段，先固定回沒有；管理員看訓練內容（ADMIN_DATA_VIEW）不開
+  // 有沒有推播、正在練（第 5 段，D28）；管理員看訓練內容（ADMIN_DATA_VIEW）不開，正在練只給開始時間（原版 view 關的樣子）
   'GET /api/admin/users': async (ctx) => {
     const a = await requireAdmin(ctx); if (a.res) return a.res;
     const owner = await ownerId(ctx.db);
+    const [subs, live] = await Promise.all([usersWithSubs(ctx.db), allLive(ctx.db)]);
     const users = (await usersWithStats(ctx.db)).map(({ row, workouts, lastSync }) => {
       const u = JSON.parse(row.data || '{}');
       return {
         id: row.id, name: row.name, created: row.created || null,
         disabled: !!row.disabled, admin: !!row.admin, owner: row.id === owner, invitedBy: u.invitedBy || null,
-        workouts, lastSync, hasPush: false, live: null,
+        workouts, lastSync, hasPush: subs.has(row.id), live: live.has(row.id) ? { startedAt: live.get(row.id).startedAt } : null,
       };
     });
     // password_login 永遠沒有（D14）
@@ -66,7 +70,7 @@ export const adminRoutes = {
         id: u.id, name: u.name, created: u.created || null, disabled: !!u.disabled, admin: isAdmin(u), owner: await isOwner(ctx.db, u), invitedBy: u.invitedBy || null,
         recoveryUntil: await recoveryUntil(ctx.db, u.id),
       },
-      unit: st.unit, lastSync: st.lastSync, hasPush: false, bytes: st.bytes, counts: st.counts,
+      unit: st.unit, lastSync: st.lastSync, hasPush: await hasSubs(ctx.db, u.id), bytes: st.bytes, counts: st.counts,
       data_view: false,
       // 原版 3447：教練身分、有幾條連線（第 4 段）
       ...(ctx.cfg.TRAINERS ? await (async () => { const org = await orgFor(ctx.db); return { roles: org.rolesOf(u.id), grants: org.get().grants.filter(g => g.memberId === u.id && g.status === 'active').length }; })() : {}),
@@ -98,7 +102,7 @@ export const adminRoutes = {
     // 「不是管理員」寫進同一句，跟同時把他升成管理員的請求不會打架
     await ctx.db.batch([
       ctx.db.prepare('UPDATE users SET disabled = ? WHERE id = ? AND admin = 0').bind(disabled ? 1 : 0, u.id),
-      ...(disabled ? [dropLinksStmt(ctx.db, u.id)] : []),
+      ...(disabled ? [dropLinksStmt(ctx.db, u.id), presenceDropStmt(ctx.db, u.id)] : []),
     ]);
     return json(200, { ok: true, id: u.id, disabled });
   },

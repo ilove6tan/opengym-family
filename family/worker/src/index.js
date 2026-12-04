@@ -10,8 +10,11 @@ import { adminRoutes } from './routes/admin.js';
 import { accountRoutes } from './routes/account.js';
 import { dataRoutes } from './routes/data.js';
 import { trainerRoutes } from './routes/trainer.js';
+import { pushRoutes } from './routes/push.js';
+import { runTick } from './push/ticks.js';
+export { PushBox } from './push/box.js';
 
-const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes, ...trainerRoutes };
+const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes, ...trainerRoutes, ...pushRoutes };
 
 // 原版 THROTTLED（server.js 1236）只留這裡有的接口：每個地址每分鐘 60 次；輸換機碼另外算輸錯次數
 const THROTTLED = {
@@ -20,7 +23,7 @@ const THROTTLED = {
   'DELETE /api/account/passkeys': null, 'POST /api/account/delete': null,
 };
 
-async function handleApi(req, env) {
+async function handleApi(req, env, ectx) {
   let cfg;
   try { cfg = configOf(env); }
   catch (e) { console.error(e.message); return json(500, { error: 'server misconfigured' }); }
@@ -28,7 +31,10 @@ async function handleApi(req, env) {
   const key = req.method + ' ' + url.pathname;
   const handler = routes[key];
   if (!handler) return json(404, { error: 'not found' });
-  const ctx = { cfg, db: env.DB, req };
+  // waitUntil：回應送出後還要做完的事（教練通知的推播；原版是不等它寄完就回應）
+  const ctx = { cfg, db: env.DB, req, env, waitUntil: p => (ectx?.waitUntil ? ectx.waitUntil(p) : p) };
+  // 檢查用：env.PUSH_FETCH 換成假的推播服務（正式環境沒有這個設定）
+  if (typeof env.PUSH_FETCH === 'function') ctx.pushOpts = { fetchFn: env.PUSH_FETCH };
   if (!await csrfOk(ctx, key)) {
     const auth = req.headers.get('authorization') || '';
     if (auth.startsWith('Bearer ') && !cookieToken(cfg, req) && !await sessionUser(cfg, env.DB, auth.slice(7).trim())) {
@@ -53,9 +59,13 @@ async function handleApi(req, env) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ectx) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/api/')) return handleApi(req, env);
+    if (path.startsWith('/api/')) return handleApi(req, env, ectx);
     return env.ASSETS.fetch(req);
+  },
+  // 每分鐘一次（wrangler.jsonc triggers）：巡提醒，篩出可能要寄的人交給各自的盒子
+  async scheduled(event, env, ectx) {
+    ectx.waitUntil(runTick(env).catch(e => console.error('reminder tick', e)));
   },
 };

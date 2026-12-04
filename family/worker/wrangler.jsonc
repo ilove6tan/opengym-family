@@ -28,6 +28,11 @@
     "SESSION_DAYS": "90"
   },
   "observability": { "enabled": true },
+  // 第 5 段：每人一個盒子（休息倒數、每分鐘提醒各算各的計算時間），免費方案要用 SQLite 版
+  "durable_objects": { "bindings": [{ "name": "PUSH_BOX", "class_name": "PushBox" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushBox"] }],
+  // 每分鐘巡一次提醒（原版每 10 秒；補寄窗 15 分鐘，所以每分鐘夠）
+  "triggers": { "crons": ["* * * * *"] },
   // 本機測試專用：靜態檔用小份 public-dev/（完整 1.3 萬張圖會讓 wrangler dev 當掉）
   "env": {
     "localtest": {
@@ -40,6 +45,8 @@
       "d1_databases": [
         { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }
       ],
+      "durable_objects": { "bindings": [{ "name": "PUSH_BOX", "class_name": "PushBox" }] },
+      "triggers": { "crons": ["* * * * *"] },
       "vars": {
         "RP_ID": "localhost",
         "ORIGIN": "http://localhost:8787",
