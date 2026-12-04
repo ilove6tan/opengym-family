@@ -38,6 +38,20 @@ export function docStore(db, uid) {
  * 版本號有條件地更新（還是讀到的那個版本才寫）；每一列都要「這次的寫入編號已經寫進去」才寫，
  * 所以兩支手機同時上傳時，只有先到的那批會生效。回傳 true＝寫入成功、false＝被別人搶先
  */
+/**
+ * 訓練紀錄那幾列的日期和精簡內容（D25）：教練看家人進度時，舊紀錄只解析精簡內容。
+ * 只在寫入的那幾列算（通常一兩列），其他清單、刪掉的列都是空的
+ */
+export function liteOf(r) {
+  if (r.p !== 'workouts' || r.text === null) return [null, null];
+  let o;
+  try { o = JSON.parse(r.text); } catch { return [null, null]; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return [null, null];
+  const d = typeof o.d === 'string' ? o.d : null;
+  delete o.entries;
+  return [d, JSON.stringify(o)];
+}
+
 export async function writeDoc(db, uid, oldMeta, writes, now) {
   const { meta, rows } = writes;
   const stmts = [];
@@ -48,10 +62,11 @@ export async function writeDoc(db, uid, oldMeta, writes, now) {
       .bind(uid, meta.rev, meta.wid, JSON.stringify(meta.keys), meta.sig, now));
   for (const r of rows) {
     stmts.push(db.prepare(
-      `INSERT INTO doc_rows (user_id, p, k, rev, gone, h, stamp, data)
-       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE EXISTS (SELECT 1 FROM docs WHERE user_id = ?1 AND wid = ?9)
-       ON CONFLICT(user_id, p, k) DO UPDATE SET rev = excluded.rev, gone = excluded.gone, h = excluded.h, stamp = excluded.stamp, data = excluded.data`)
-      .bind(uid, r.p, r.k, meta.rev, r.text === null ? 1 : 0, r.h, r.stamp, r.text, meta.wid));
+      `INSERT INTO doc_rows (user_id, p, k, rev, gone, h, stamp, data, d, lite)
+       SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?10, ?11 WHERE EXISTS (SELECT 1 FROM docs WHERE user_id = ?1 AND wid = ?9)
+       ON CONFLICT(user_id, p, k) DO UPDATE SET rev = excluded.rev, gone = excluded.gone, h = excluded.h, stamp = excluded.stamp, data = excluded.data,
+         d = excluded.d, lite = excluded.lite`)
+      .bind(uid, r.p, r.k, meta.rev, r.text === null ? 1 : 0, r.h, r.stamp, r.text, meta.wid, ...liteOf(r)));
   }
   const res = await db.batch(stmts);
   return res[0].meta.changes === 1;
