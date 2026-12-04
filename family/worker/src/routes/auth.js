@@ -15,6 +15,9 @@ import { getCred, credInsert, touchCred, transportsOf } from '../store/passkeys.
 import { validInvite, burnInviteStmt } from '../store/invites.js';
 import { verifyError, isMisconfigured } from '../verify-error.js';
 import { dropAllSubsStmt } from '../store/push.js';
+import { tokensOf } from '../store/tokens.js';
+import { logToken } from './tokens.js';
+import { revokeTokens } from '../../../../api/tokens.js';
 
 
 const verifyAnswer = (cfg, e) => ({
@@ -35,6 +38,8 @@ export const authRoutes = {
       invite_only: cfg.INVITE_ONLY, allow_guest: cfg.ALLOW_GUEST,
       signed_in: !!user,
       ...(user ? { gzip_body: true } : {}),
+      // 原版 2611：有登入才說有個人金鑰、/mcp 開著（設定頁靠這個決定顯不顯示）
+      ...(cfg.API_TOKENS && user ? { api_tokens: true, ...(cfg.MCP ? { mcp: true } : {}) } : {}),
       ...(cfg.DEFAULT_LANG ? { default_lang: cfg.DEFAULT_LANG } : {}),
       ...(user ? { coach: null } : {}),
       // 原版 2628：教練功能開著、有登入才給；roles 決定手機顯不顯示教練頁（每個接口還會再檢查）
@@ -160,7 +165,11 @@ export const authRoutes = {
   'POST /api/logout/all': async (ctx) => {
     const user = await readSession(ctx);
     if (!user) return json(401, { error: 'not signed in' });
-    await ctx.db.batch([bumpSessionStmt(ctx.db, user.id), dropLinksStmt(ctx.db, user.id), dropAllSubsStmt(ctx.db, user.id)]);
+    // 第 6 段：個人金鑰全部收回（原版 2813：版本號換了本來就不能用，連紀錄一起收掉）
+    const t = await tokensOf(ctx.db, user.id);
+    const gone = revokeTokens(t.box, user.id);
+    await ctx.db.batch([bumpSessionStmt(ctx.db, user.id), dropLinksStmt(ctx.db, user.id), dropAllSubsStmt(ctx.db, user.id), ...t.stmts()]);
+    for (const r of gone) await logToken(ctx.db, user.id, 'token.end', r);
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie(ctx.cfg) });
   },
 };

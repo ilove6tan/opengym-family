@@ -2,7 +2,8 @@
 // 免檢清單只留這一段有的接口；之後的段落加接口時，原版免檢的要一起加回來
 import { cookieToken, sessionUser } from './session.js';
 
-const CSRF_EXEMPT = new Set([]);
+// 第 6 段：原版 861 行的免檢清單裡這幾個（OAuth 是別的網站的伺服器直接打、金鑰寫入是程式打，都不是瀏覽器帶 cookie）
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke', 'PUT /api/token/data']);
 // 原版 PASSKEY_ROUTES＋SIGN_IN_ROUTES：請求內容本身就是憑證（Face ID、換機碼），不看 Bearer
 const PASSKEY_ROUTES = new Set([
   'POST /api/register/options', 'POST /api/register/verify',

@@ -17,6 +17,9 @@ export function configOf(env) {
     ALLOW_GUEST: notOff(env.ALLOW_GUEST),
     // 第 4 段家人教練：原版預設關，家裡要用所以 wrangler 設定裡打開
     TRAINERS: on(env.TRAINERS),
+    // 第 6 段 AI 助理連接器：個人金鑰原版預設開（API_TOKENS=off 才關）；/mcp 原版要 MCP=on，wrangler 設定裡打開
+    API_TOKENS: notOff(env.API_TOKENS),
+    MCP: on(env.MCP),
     DEFAULT_LANG: /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(lang) ? lang : '',
     SESSION_DAYS: Math.max(1, +(env.SESSION_DAYS || 90) || 90),
     SECURE: /^https:/i.test(ORIGIN) ? ' Secure;' : '',

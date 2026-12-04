@@ -90,6 +90,8 @@ export const removeAccountStmts = (db, uid, when = null) => {
     // 第 5 段：推播訂閱、正在練（原版 removeAccount 一起清）；休息倒數不用清，時間到找不到訂閱就不寄
     db.prepare(`DELETE FROM push_subs WHERE user_id = ?${w}`).bind(uid, ...b),
     db.prepare(`DELETE FROM presence WHERE user_id = ?${w}`).bind(uid, ...b),
+    // 第 6 段：個人金鑰（原版 removeAccount 的 revokeTokens）
+    db.prepare(`DELETE FROM api_tokens WHERE user_id = ?${w}`).bind(uid, ...b),
     db.prepare(`DELETE FROM users WHERE id = ?${w}`).bind(uid, ...b),
   ];
 };

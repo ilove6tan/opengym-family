@@ -11,10 +11,13 @@ import { accountRoutes } from './routes/account.js';
 import { dataRoutes } from './routes/data.js';
 import { trainerRoutes } from './routes/trainer.js';
 import { pushRoutes } from './routes/push.js';
+import { tokenRoutes } from './routes/tokens.js';
+import { oauthRoutes } from './routes/oauth.js';
+import { handleMcp } from './mcp/handler.js';
 import { runTick } from './push/ticks.js';
 export { PushBox } from './push/box.js';
 
-const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes, ...trainerRoutes, ...pushRoutes };
+const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes, ...trainerRoutes, ...pushRoutes, ...tokenRoutes, ...oauthRoutes };
 
 // 原版 THROTTLED（server.js 1236）只留這裡有的接口：每個地址每分鐘 60 次；輸換機碼另外算輸錯次數
 const THROTTLED = {
@@ -61,7 +64,14 @@ async function handleApi(req, env, ectx) {
 export default {
   async fetch(req, env, ectx) {
     const path = new URL(req.url).pathname;
-    if (path.startsWith('/api/')) return handleApi(req, env, ectx);
+    if (path.startsWith('/api/') || path.startsWith('/.well-known/')) return handleApi(req, env, ectx);
+    // 第 6 段 AI 助理連接器：原版 mcp 容器（MCP=on 才有）；工具讀寫資料直接交給上面的接口處理
+    if (path === '/mcp' || path === '/mcp/') {
+      let cfg;
+      try { cfg = configOf(env); } catch (e) { console.error(e.message); return json(500, { error: 'server misconfigured' }); }
+      if (!cfg.API_TOKENS || !cfg.MCP) return json(404, { error: 'not found' });
+      return handleMcp({ cfg, db: env.DB, req }, r => handleApi(r, env, ectx));
+    }
     return env.ASSETS.fetch(req);
   },
   // 每分鐘一次（wrangler.jsonc triggers）：巡提醒，篩出可能要寄的人交給各自的盒子
