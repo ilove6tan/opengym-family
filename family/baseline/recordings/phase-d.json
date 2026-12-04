@@ -1,0 +1,5688 @@
+[
+  {
+    "step": "D01 還不是教練：自己的教練頁",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "canInviteFree": false,
+        "gyms": [],
+        "codes": [],
+        "requests": [],
+        "members": []
+      }
+    }
+  },
+  {
+    "step": "D02 還不是教練：發碼要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "you cannot invite members here",
+        "code": "not-trainer"
+      }
+    }
+  },
+  {
+    "step": "D03 不是管理員不能設教練",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/trainer"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "forbidden"
+      }
+    }
+  },
+  {
+    "step": "D04 設不存在的人",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/trainer"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such user"
+      }
+    }
+  },
+  {
+    "step": "D05 管理員把自己設成教練",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "free": true
+      }
+    }
+  },
+  {
+    "step": "D06 管理員頁看得到教練身分",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/admin/user?id=…"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "8JYeFYd_ObCOCSX4",
+          "name": "Charlie測試",
+          "created": "2026-12-04T00:50:11.796Z",
+          "disabled": false,
+          "admin": true,
+          "owner": true,
+          "invitedBy": null,
+          "recoveryUntil": null
+        },
+        "unit": "kg",
+        "lastSync": 1796293299138,
+        "hasPush": false,
+        "bytes": 3522,
+        "counts": {
+          "workouts": 1,
+          "bodyweight": 0,
+          "measurements": 0,
+          "routines": 3
+        },
+        "roles": {
+          "freeTrainer": true,
+          "staff": [],
+          "memberOf": []
+        },
+        "grants": 0,
+        "data_view": false
+      }
+    }
+  },
+  {
+    "step": "D07 發一組可用兩次、7 天的碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "id": "k_llnp2WPenJz6",
+        "code": "TR-KDEZT-LN5CN",
+        "link": "http://localhost:8080/#/settings/trainer?code=TR-KDEZT-LN5CN",
+        "expires": 1796950211864,
+        "maxUses": 2,
+        "gymId": null
+      }
+    }
+  },
+  {
+    "step": "D08 再發一組（等一下撤銷）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "id": "k_XsjXLyVzqEil",
+        "code": "TR-KL57P-43GQT",
+        "link": "http://localhost:8080/#/settings/trainer?code=TR-KL57P-43GQT",
+        "expires": 1796950211869,
+        "maxUses": 1,
+        "gymId": null
+      }
+    }
+  },
+  {
+    "step": "D09 教練頁看得到兩組碼",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "canInviteFree": true,
+        "gyms": [],
+        "codes": [
+          {
+            "id": "k_llnp2WPenJz6",
+            "gymId": null,
+            "uses": 0,
+            "maxUses": 2,
+            "expires": 1796950211864
+          },
+          {
+            "id": "k_XsjXLyVzqEil",
+            "gymId": null,
+            "uses": 0,
+            "maxUses": 1,
+            "expires": 1796950211869
+          }
+        ],
+        "requests": [],
+        "members": []
+      }
+    }
+  },
+  {
+    "step": "D10 撤銷別人的碼要擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes/revoke"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such code",
+        "code": "no-code"
+      }
+    }
+  },
+  {
+    "step": "D11 撤銷第二組",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/codes/revoke"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D12 撤銷掉的碼不能用",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "that code is wrong, used up or expired",
+        "code": "code-invalid"
+      }
+    }
+  },
+  {
+    "step": "D13 爸的分享頁（還沒連任何人）",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "leadMode": "row",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "leadConsent": {
+          "kind": "lead",
+          "v": 1,
+          "hash": "c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6",
+          "text": "You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do."
+        },
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "connections": [],
+        "leadOnly": [],
+        "gyms": [],
+        "nutrition": "not-linked"
+      }
+    }
+  },
+  {
+    "step": "D14 輸錯碼",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "that code is wrong, used up or expired",
+        "code": "code-invalid"
+      }
+    }
+  },
+  {
+    "step": "D15 輸自己的碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "that is your own code",
+        "code": "self"
+      }
+    }
+  },
+  {
+    "step": "D16 輸對的碼（小寫、沒有橫線也行）",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "kind": "trainer",
+        "trainer": {
+          "id": "8JYeFYd_ObCOCSX4",
+          "name": "Charlie測試"
+        },
+        "gym": null,
+        "leadMode": "row",
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "leadDefaults": null,
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "expires": 1796950211864
+      }
+    }
+  },
+  {
+    "step": "D17 同意書版本不對要擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "the consent text changed, please read it again",
+        "code": "consent-outdated",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        }
+      }
+    }
+  },
+  {
+    "step": "D18 什麼都不分享要擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "share at least one category",
+        "code": "nothing-shared"
+      }
+    }
+  },
+  {
+    "step": "D19 爸連線（課表直接改、體重提建議）",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "gr_9jG87JgNb0kP",
+        "status": "pending",
+        "leadId": null
+      }
+    }
+  },
+  {
+    "step": "D20 爸再連一次要擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "you are already connected to this trainer",
+        "code": "already-connected",
+        "grantId": "gr_9jG87JgNb0kP"
+      }
+    }
+  },
+  {
+    "step": "D21 媽按「先不要」",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/decline"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D22 待接受時教練看不到爸",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they do not share that with you any more",
+        "code": "not-shared"
+      }
+    }
+  },
+  {
+    "step": "D23 教練頁有一筆待接受",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "canInviteFree": true,
+        "gyms": [],
+        "codes": [
+          {
+            "id": "k_llnp2WPenJz6",
+            "gymId": null,
+            "uses": 1,
+            "maxUses": 2,
+            "expires": 1796950211864
+          }
+        ],
+        "requests": [
+          {
+            "id": "gr_9jG87JgNb0kP",
+            "member": {
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "gym": null,
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "created": 1796345411891
+          }
+        ],
+        "members": []
+      }
+    }
+  },
+  {
+    "step": "D24 接受別人的請求要擋",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such request",
+        "code": "no-request"
+      }
+    }
+  },
+  {
+    "step": "D25 教練接受爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "active"
+      }
+    }
+  },
+  {
+    "step": "D26 同一筆不能再接受",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such request",
+        "code": "no-request"
+      }
+    }
+  },
+  {
+    "step": "D27 媽用同一組碼連線（第二次用）",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "gr_WlZ41KvcGM7m",
+        "status": "pending",
+        "leadId": null
+      }
+    }
+  },
+  {
+    "step": "D28 碼用完了，女朋友不能用",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/code"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "that code is wrong, used up or expired",
+        "code": "code-invalid"
+      }
+    }
+  },
+  {
+    "step": "D29 教練拒絕媽",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/requests/answer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "ended"
+      }
+    }
+  },
+  {
+    "step": "D30 媽的分享頁（被拒絕的不列）",
+    "who": "mom",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "leadMode": "row",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "leadConsent": {
+          "kind": "lead",
+          "v": 1,
+          "hash": "c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6",
+          "text": "You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do."
+        },
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "connections": [],
+        "leadOnly": [],
+        "gyms": [],
+        "nutrition": "not-linked"
+      }
+    }
+  },
+  {
+    "step": "D31 家人列表",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/members?today=2026-12-04"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "today": "2026-12-04",
+        "members": [
+          {
+            "grantId": "gr_9jG87JgNb0kP",
+            "member": {
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "gym": null,
+            "levels": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "paused": null,
+            "since": 1796345411891,
+            "summary": {
+              "shares": [
+                "metrics",
+                "workouts",
+                "plans",
+                "bodyweight",
+                "photos"
+              ],
+              "flags": [
+                {
+                  "kind": "missed",
+                  "n": 3,
+                  "days": [
+                    "2026-12-02",
+                    "2026-11-30",
+                    "2026-11-27"
+                  ]
+                },
+                {
+                  "kind": "pr",
+                  "n": 1,
+                  "ex": [
+                    "0043"
+                  ]
+                }
+              ],
+              "lastWorkout": "2026-12-01",
+              "streak": 3,
+              "week": {
+                "done": 1,
+                "planned": 3
+              },
+              "perWeek": 1,
+              "idleDays": 3,
+              "weight": {
+                "last": 71.8,
+                "d": "2026-12-02",
+                "delta": -0.7,
+                "days": 14
+              },
+              "unit": "kg"
+            },
+            "exNames": []
+          }
+        ],
+        "requests": 0,
+        "leads": []
+      }
+    }
+  },
+  {
+    "step": "D32 爸的詳細",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…&today=2026-12-04"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "member": {
+          "id": "Kn2sZt2RlXqvtN_r",
+          "name": "爸測試"
+        },
+        "today": "2026-12-04",
+        "levels": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "suggest",
+          "measurements": "off",
+          "photos": "view",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "grants": [
+          {
+            "id": "gr_9jG87JgNb0kP",
+            "kind": "trainer",
+            "gym": null,
+            "since": 1796345411891,
+            "paused": null
+          }
+        ],
+        "shared": [
+          "metrics",
+          "workouts",
+          "plans",
+          "bodyweight",
+          "photos"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts",
+            "plans",
+            "bodyweight",
+            "photos"
+          ],
+          "flags": [
+            {
+              "kind": "missed",
+              "n": 3,
+              "days": [
+                "2026-12-02",
+                "2026-11-30",
+                "2026-11-27"
+              ]
+            },
+            {
+              "kind": "pr",
+              "n": 1,
+              "ex": [
+                "0043"
+              ]
+            }
+          ],
+          "lastWorkout": "2026-12-01",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 3
+          },
+          "perWeek": 1,
+          "idleDays": 3,
+          "weight": {
+            "last": 71.8,
+            "d": "2026-12-02",
+            "delta": -0.7,
+            "days": 14
+          },
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-12",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-19",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 1,
+                "volume": 1000
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 2,
+                "volume": 2000
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1,
+                "volume": 1000
+              }
+            ],
+            "lifts": [
+              {
+                "id": "0043",
+                "e1rm": 57,
+                "before": null
+              }
+            ]
+          }
+        },
+        "workouts": {
+          "list": [
+            {
+              "id": "wk0",
+              "d": "2026-12-01",
+              "start": 1796034075187,
+              "end": 1796034099137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk1",
+              "d": "2026-11-29",
+              "start": 1795861275187,
+              "end": 1795861299137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk2",
+              "d": "2026-11-25",
+              "start": 1795515675187,
+              "end": 1795515699137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk3",
+              "d": "2026-11-22",
+              "start": 1795256475187,
+              "end": 1795256499137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            }
+          ],
+          "next": null
+        },
+        "plans": {
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "weekStart": 1
+        },
+        "bodyweight": {
+          "entries": [
+            {
+              "d": "2026-11-24",
+              "w": 72.5
+            },
+            {
+              "d": "2026-12-02",
+              "w": 71.8
+            }
+          ]
+        },
+        "photos": {
+          "count": 0,
+          "last": null,
+          "items": []
+        },
+        "customEx": [],
+        "comments": [],
+        "suggestions": [],
+        "changes": [],
+        "pending": 0
+      }
+    }
+  },
+  {
+    "step": "D33 查陌生人（女朋友沒連線）回查無此人",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such member",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "D34 女朋友不是教練，查爸也一樣",
+    "who": "gf",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such member",
+        "code": "not-found"
+      }
+    }
+  },
+  {
+    "step": "D35 照片 hash 格式不對",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member/photo?id=…&hash=xyz"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "hash must be a lowercase sha256",
+        "code": "bad-request"
+      }
+    }
+  },
+  {
+    "step": "D36 照片不存在",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member/photo?id=…&hash=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such photo",
+        "code": "media-missing"
+      }
+    }
+  },
+  {
+    "step": "D37 爸看「教練看到的我」",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/preview?grant=…&today=2026-12-04"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "member": {
+          "id": "Kn2sZt2RlXqvtN_r",
+          "name": "爸測試"
+        },
+        "today": "2026-12-04",
+        "levels": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "suggest",
+          "measurements": "off",
+          "photos": "view",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "shared": [
+          "metrics",
+          "workouts",
+          "plans",
+          "bodyweight",
+          "photos"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts",
+            "plans",
+            "bodyweight",
+            "photos"
+          ],
+          "flags": [
+            {
+              "kind": "missed",
+              "n": 3,
+              "days": [
+                "2026-12-02",
+                "2026-11-30",
+                "2026-11-27"
+              ]
+            },
+            {
+              "kind": "pr",
+              "n": 1,
+              "ex": [
+                "0043"
+              ]
+            }
+          ],
+          "lastWorkout": "2026-12-01",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 3
+          },
+          "perWeek": 1,
+          "idleDays": 3,
+          "weight": {
+            "last": 71.8,
+            "d": "2026-12-02",
+            "delta": -0.7,
+            "days": 14
+          },
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-12",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-19",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 1,
+                "volume": 1000
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 2,
+                "volume": 2000
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1,
+                "volume": 1000
+              }
+            ],
+            "lifts": [
+              {
+                "id": "0043",
+                "e1rm": 57,
+                "before": null
+              }
+            ]
+          }
+        },
+        "workouts": {
+          "list": [
+            {
+              "id": "wk0",
+              "d": "2026-12-01",
+              "start": 1796034075187,
+              "end": 1796034099137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk1",
+              "d": "2026-11-29",
+              "start": 1795861275187,
+              "end": 1795861299137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk2",
+              "d": "2026-11-25",
+              "start": 1795515675187,
+              "end": 1795515699137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk3",
+              "d": "2026-11-22",
+              "start": 1795256475187,
+              "end": 1795256499137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            }
+          ],
+          "next": null
+        },
+        "plans": {
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "weekStart": 1
+        },
+        "bodyweight": {
+          "entries": [
+            {
+              "d": "2026-11-24",
+              "w": 72.5
+            },
+            {
+              "d": "2026-12-02",
+              "w": 71.8
+            }
+          ]
+        },
+        "photos": {
+          "count": 0,
+          "last": null,
+          "items": []
+        },
+        "customEx": [],
+        "comments": [],
+        "suggestions": [],
+        "changes": []
+      }
+    }
+  },
+  {
+    "step": "D38 不認得的操作要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "unknown op",
+        "code": "bad-op"
+      }
+    }
+  },
+  {
+    "step": "D39a 修改不存在的課表要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such routine",
+        "code": "no-routine"
+      }
+    }
+  },
+  {
+    "step": "D39 直接改：新增一份課表＋週二排 Full Body B",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "applied": 2,
+        "suggested": 0,
+        "refused": 0,
+        "undoId": "u_JNChDUmbpmM",
+        "suggestionId": null
+      }
+    }
+  },
+  {
+    "step": "D40 量身體數據沒分享要擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they do not share that with you any more",
+        "code": "not-shared"
+      }
+    }
+  },
+  {
+    "step": "D41 體重只能提建議：進爸的收件匣",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "applied": 0,
+        "suggested": 1,
+        "refused": 0,
+        "undoId": null,
+        "suggestionId": "i_lh10fd7BPRE"
+      }
+    }
+  },
+  {
+    "step": "D42 混在一起：課表直接改、體重建議、身體數據擋掉",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "applied": 1,
+        "suggested": 1,
+        "refused": 1,
+        "undoId": "u_-b9emYL174k",
+        "suggestionId": "i_KpmJ5BHGWpY"
+      }
+    }
+  },
+  {
+    "step": "D43 留言在一次訓練上",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/comment"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "i_L_arhs7yAnU"
+      }
+    }
+  },
+  {
+    "step": "D44 留言不存在的訓練",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/comment"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such workout",
+        "code": "no-workout"
+      }
+    }
+  },
+  {
+    "step": "D45 空白留言",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/comment"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "say something first",
+        "code": "empty"
+      }
+    }
+  },
+  {
+    "step": "D46 指派自己的課表給爸（直接）和女朋友（沒連線，跳過）",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/assign"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "results": [
+          {
+            "memberId": "Kn2sZt2RlXqvtN_r",
+            "name": "爸測試",
+            "outcome": "applied"
+          },
+          {
+            "memberId": "LcOMpQ6wpg0ob6ZW",
+            "name": "",
+            "outcome": "skipped",
+            "reason": "not-shared"
+          }
+        ],
+        "applied": 1,
+        "suggested": 0,
+        "skipped": 1
+      }
+    }
+  },
+  {
+    "step": "D47 指派不存在的課表",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/assign"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such routine of yours",
+        "code": "no-routine"
+      }
+    }
+  },
+  {
+    "step": "D48 改完後爸的詳細",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…&today=2026-12-04"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "member": {
+          "id": "Kn2sZt2RlXqvtN_r",
+          "name": "爸測試"
+        },
+        "today": "2026-12-04",
+        "levels": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "apply",
+          "bodyweight": "suggest",
+          "measurements": "off",
+          "photos": "view",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "grants": [
+          {
+            "id": "gr_9jG87JgNb0kP",
+            "kind": "trainer",
+            "gym": null,
+            "since": 1796345411891,
+            "paused": null
+          }
+        ],
+        "shared": [
+          "metrics",
+          "workouts",
+          "plans",
+          "bodyweight",
+          "photos"
+        ],
+        "unit": "kg",
+        "metrics": {
+          "shares": [
+            "metrics",
+            "workouts",
+            "plans",
+            "bodyweight",
+            "photos"
+          ],
+          "flags": [
+            {
+              "kind": "missed",
+              "n": 4,
+              "days": [
+                "2026-12-03",
+                "2026-12-02",
+                "2026-11-30",
+                "2026-11-27"
+              ]
+            },
+            {
+              "kind": "pr",
+              "n": 1,
+              "ex": [
+                "0043"
+              ]
+            }
+          ],
+          "lastWorkout": "2026-12-01",
+          "streak": 3,
+          "week": {
+            "done": 1,
+            "planned": 5
+          },
+          "perWeek": 1,
+          "idleDays": 3,
+          "weight": {
+            "last": 71.8,
+            "d": "2026-12-02",
+            "delta": -0.7,
+            "days": 14
+          },
+          "unit": "kg",
+          "stats": {
+            "weeks": [
+              {
+                "week": "2026-10-12",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-19",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-10-26",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-02",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-09",
+                "sessions": 0,
+                "volume": 0
+              },
+              {
+                "week": "2026-11-16",
+                "sessions": 1,
+                "volume": 1000
+              },
+              {
+                "week": "2026-11-23",
+                "sessions": 2,
+                "volume": 2000
+              },
+              {
+                "week": "2026-11-30",
+                "sessions": 1,
+                "volume": 1000
+              }
+            ],
+            "lifts": [
+              {
+                "id": "0043",
+                "e1rm": 57,
+                "before": null
+              }
+            ]
+          }
+        },
+        "workouts": {
+          "list": [
+            {
+              "id": "wk0",
+              "d": "2026-12-01",
+              "start": 1796034075187,
+              "end": 1796034099137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk1",
+              "d": "2026-11-29",
+              "start": 1795861275187,
+              "end": 1795861299137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk2",
+              "d": "2026-11-25",
+              "start": 1795515675187,
+              "end": 1795515699137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            },
+            {
+              "id": "wk3",
+              "d": "2026-11-22",
+              "start": 1795256475187,
+              "end": 1795256499137,
+              "name": "Full Body A",
+              "routineId": "mx7emmyskbrps",
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true
+                    }
+                  ],
+                  "topW": 45
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "volume": 1000,
+              "sets": 3,
+              "mins": 0
+            }
+          ],
+          "next": null
+        },
+        "plans": {
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "改過的 Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 4,
+                  "reps": 8
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 10
+                }
+              ],
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412011
+              },
+              "_ts": 1796345412011
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "name": "教練排的腿日",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 4,
+                  "reps": 8
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 10
+                }
+              ],
+              "id": "tr_784413050fe4",
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345411998
+              },
+              "_ts": 1796345411998
+            },
+            {
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "id": "tr_aec51ee48105",
+              "origin": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "by": "Charlie測試",
+                "at": 1796345412024,
+                "sourceId": "mx7emmyskbrps",
+                "version": 1,
+                "server": "http://localhost:8080"
+              },
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412024
+              },
+              "_ts": 1796345412024
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "2": [
+              "mx7emmysq0p4a"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "4": [
+              "tr_aec51ee48105"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "weekStart": 1
+        },
+        "bodyweight": {
+          "entries": [
+            {
+              "d": "2026-11-24",
+              "w": 72.5
+            },
+            {
+              "d": "2026-12-02",
+              "w": 71.8
+            }
+          ]
+        },
+        "photos": {
+          "count": 0,
+          "last": null,
+          "items": []
+        },
+        "customEx": [],
+        "comments": [
+          {
+            "id": "i_L_arhs7yAnU",
+            "workoutId": "wk0",
+            "text": "深蹲很穩！",
+            "at": 1796345412017,
+            "seen": false
+          },
+          {
+            "id": "i_4KfE1aT6EdA",
+            "text": "週四練這個",
+            "at": 1796345412028,
+            "seen": false
+          }
+        ],
+        "suggestions": [
+          {
+            "id": "i_lh10fd7BPRE",
+            "at": 1796345412008,
+            "status": "open",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ]
+          },
+          {
+            "id": "i_KpmJ5BHGWpY",
+            "at": 1796345412014,
+            "status": "open",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-03",
+                "w": 71.5
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ]
+          }
+        ],
+        "changes": [
+          {
+            "id": "u_JNChDUmbpmM",
+            "at": 1796345412000,
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "教練排的腿日",
+                "isNew": true,
+                "id": "tr_784413050fe4"
+              },
+              {
+                "kind": "week.set",
+                "day": 2,
+                "name": "Full Body B"
+              }
+            ],
+            "undoneAt": null
+          },
+          {
+            "id": "u_-b9emYL174k",
+            "at": 1796345412012,
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "改過的 Full Body A",
+                "isNew": false,
+                "id": "mx7emmyskbrps"
+              }
+            ],
+            "undoneAt": null
+          },
+          {
+            "id": "u_f4Gfooe7fRk",
+            "at": 1796345412026,
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "Full Body A",
+                "isNew": true,
+                "id": "tr_aec51ee48105"
+              },
+              {
+                "kind": "week.add",
+                "day": 4,
+                "name": "Full Body A"
+              }
+            ],
+            "undoneAt": null
+          }
+        ],
+        "pending": 2
+      }
+    }
+  },
+  {
+    "step": "D49 爸的資料（被教練改過）",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [
+            {
+              "d": "2026-11-24",
+              "w": 72.5,
+              "t": 1795429275187
+            },
+            {
+              "d": "2026-12-02",
+              "w": 71.8,
+              "t": 1796120475187
+            }
+          ],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "改過的 Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 4,
+                  "reps": 8
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 10
+                }
+              ],
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412011
+              },
+              "_ts": 1796345412011,
+              "_f": {
+                "name": 1796345412011,
+                "ex": 1796345412011,
+                "_by": 1796345412011
+              }
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "name": "教練排的腿日",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 4,
+                  "reps": 8
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 10
+                }
+              ],
+              "id": "tr_784413050fe4",
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345411998
+              },
+              "_ts": 1796345411998
+            },
+            {
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "id": "tr_aec51ee48105",
+              "origin": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "by": "Charlie測試",
+                "at": 1796345412024,
+                "sourceId": "mx7emmyskbrps",
+                "version": 1,
+                "server": "http://localhost:8080"
+              },
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412024
+              },
+              "_ts": 1796345412024
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "2": [
+              "mx7emmysq0p4a"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "4": [
+              "tr_aec51ee48105"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [
+            {
+              "id": "wk0",
+              "d": "2026-12-01",
+              "start": 1796034075187,
+              "end": 1796034099137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk1",
+              "d": "2026-11-29",
+              "start": 1795861275187,
+              "end": 1795861299137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk2",
+              "d": "2026-11-25",
+              "start": 1795515675187,
+              "end": 1795515699137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk3",
+              "d": "2026-11-22",
+              "start": 1795256475187,
+              "end": 1795256499137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            }
+          ],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686,
+            "week.2": 1796345411998,
+            "week.4": 1796345412024
+          },
+          "_ts": 1796345412024,
+          "_rev": 4,
+          "_wids": [
+            "43e6cdda4fc3d34f",
+            "8a3e62d0dfe44634",
+            "0a9bc81a8a026696"
+          ],
+          "_wid": "b8a5a7dfda505e7d"
+        },
+        "rev": 4
+      }
+    }
+  },
+  {
+    "step": "D50 爸的收件匣",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/inbox"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "i_4KfE1aT6EdA",
+            "at": 1796345412028,
+            "status": "open",
+            "seen": false,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "text": "週四練這個",
+            "about": "Full Body A"
+          },
+          {
+            "id": "i_L_arhs7yAnU",
+            "at": 1796345412017,
+            "status": "open",
+            "seen": false,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "workoutId": "wk0",
+            "workout": {
+              "d": "2026-12-01",
+              "name": "Full Body A"
+            },
+            "text": "深蹲很穩！"
+          },
+          {
+            "id": "i_KpmJ5BHGWpY",
+            "at": 1796345412014,
+            "status": "open",
+            "seen": false,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-03",
+                "w": 71.5
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ]
+          },
+          {
+            "id": "i_lh10fd7BPRE",
+            "at": 1796345412008,
+            "status": "open",
+            "seen": false,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ],
+            "message": "今天量的"
+          },
+          {
+            "id": "i_flwGZR-Plto",
+            "at": 1796345411909,
+            "status": "open",
+            "seen": false,
+            "kind": "notice",
+            "notice": "connected",
+            "names": [
+              "Charlie測試"
+            ],
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          }
+        ],
+        "undo": [
+          {
+            "id": "u_f4Gfooe7fRk",
+            "at": 1796345412026,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "Full Body A",
+                "isNew": true,
+                "id": "tr_aec51ee48105"
+              },
+              {
+                "kind": "week.add",
+                "day": 4,
+                "name": "Full Body A"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          },
+          {
+            "id": "u_-b9emYL174k",
+            "at": 1796345412012,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "改過的 Full Body A",
+                "isNew": false,
+                "id": "mx7emmyskbrps"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          },
+          {
+            "id": "u_JNChDUmbpmM",
+            "at": 1796345412000,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "教練排的腿日",
+                "isNew": true,
+                "id": "tr_784413050fe4"
+              },
+              {
+                "kind": "week.set",
+                "day": 2,
+                "name": "Full Body B"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          }
+        ],
+        "unseen": 5
+      }
+    }
+  },
+  {
+    "step": "D51 標成看過",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/seen"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "seen": 5
+      }
+    }
+  },
+  {
+    "step": "D52 接受第一個體重建議",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "accepted",
+        "undoId": "u_AsHi5aph_fo"
+      }
+    }
+  },
+  {
+    "step": "D53 拒絕另一個",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "declined"
+      }
+    }
+  },
+  {
+    "step": "D54 已經回過的不能再回",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer"
+    },
+    "res": {
+      "status": 410,
+      "body": {
+        "error": "that one is not open any more",
+        "code": "not-open",
+        "status": "accepted"
+      }
+    }
+  },
+  {
+    "step": "D55 留言按已讀",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "status": "read"
+      }
+    }
+  },
+  {
+    "step": "D56 不存在的項目",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/inbox/answer"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "nothing like that in your inbox",
+        "code": "no-item"
+      }
+    }
+  },
+  {
+    "step": "D57 收件匣（含可復原的修改）",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/inbox"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "items": [
+          {
+            "id": "i_4KfE1aT6EdA",
+            "at": 1796345412028,
+            "status": "read",
+            "seen": true,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "text": "週四練這個",
+            "about": "Full Body A",
+            "answeredAt": 1796345412056
+          },
+          {
+            "id": "i_L_arhs7yAnU",
+            "at": 1796345412017,
+            "status": "open",
+            "seen": true,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "workoutId": "wk0",
+            "workout": {
+              "d": "2026-12-01",
+              "name": "Full Body A"
+            },
+            "text": "深蹲很穩！"
+          },
+          {
+            "id": "i_KpmJ5BHGWpY",
+            "at": 1796345412014,
+            "status": "declined",
+            "seen": true,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-03",
+                "w": 71.5
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ],
+            "answeredAt": 1796345412052
+          },
+          {
+            "id": "i_lh10fd7BPRE",
+            "at": 1796345412008,
+            "status": "accepted",
+            "seen": true,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ],
+            "message": "今天量的",
+            "answeredAt": 1796345412050
+          },
+          {
+            "id": "i_flwGZR-Plto",
+            "at": 1796345411909,
+            "status": "open",
+            "seen": true,
+            "kind": "notice",
+            "notice": "connected",
+            "names": [
+              "Charlie測試"
+            ],
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          }
+        ],
+        "undo": [
+          {
+            "id": "u_AsHi5aph_fo",
+            "at": 1796345412048,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": true,
+            "cats": [
+              "bodyweight"
+            ],
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          },
+          {
+            "id": "u_f4Gfooe7fRk",
+            "at": 1796345412026,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "Full Body A",
+                "isNew": true,
+                "id": "tr_aec51ee48105"
+              },
+              {
+                "kind": "week.add",
+                "day": 4,
+                "name": "Full Body A"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          },
+          {
+            "id": "u_-b9emYL174k",
+            "at": 1796345412012,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "改過的 Full Body A",
+                "isNew": false,
+                "id": "mx7emmyskbrps"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          },
+          {
+            "id": "u_JNChDUmbpmM",
+            "at": 1796345412000,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "教練排的腿日",
+                "isNew": true,
+                "id": "tr_784413050fe4"
+              },
+              {
+                "kind": "week.set",
+                "day": 2,
+                "name": "Full Body B"
+              }
+            ],
+            "undoneAt": null,
+            "canUndo": true
+          }
+        ],
+        "unseen": 0
+      }
+    }
+  },
+  {
+    "step": "D58 復原不存在的",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/undo"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "nothing to undo there",
+        "code": "no-undo"
+      }
+    }
+  },
+  {
+    "step": "D59 復原教練新增課表那次",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/undo"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D60 同一次不能復原兩次",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/undo"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "already undone",
+        "code": "already-undone"
+      }
+    }
+  },
+  {
+    "step": "D61 爸後來自己改過：復原要先問",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/undo"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "you changed it since; undo anyway?",
+        "code": "changed-since"
+      }
+    }
+  },
+  {
+    "step": "D62 確定要復原",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/undo"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D63 復原後爸的資料",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "unit": "kg",
+          "restSec": 90,
+          "restPauseSec": 15,
+          "sound": true,
+          "soundOnSilent": false,
+          "vibrateOnSilent": false,
+          "timerFlash": false,
+          "timedSetOvertime": false,
+          "keepAwake": true,
+          "lang": "en",
+          "theme": "dark",
+          "accent": "brand",
+          "body": "male",
+          "targetW": null,
+          "rateGoal": null,
+          "bodyweight": [
+            {
+              "d": "2026-11-24",
+              "w": 72.5,
+              "t": 1795429275187
+            },
+            {
+              "d": "2026-12-02",
+              "w": 71.8,
+              "t": 1796120475187
+            },
+            {
+              "d": "2026-12-04",
+              "w": 71.2,
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412048
+              },
+              "t": 1796345412048
+            }
+          ],
+          "routines": [
+            {
+              "id": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796345412074,
+              "_f": {
+                "name": 1796345412074,
+                "ex": 1796345412074,
+                "_by": 1796345412074
+              }
+            },
+            {
+              "id": "mx7emmysq0p4a",
+              "name": "Full Body B",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0085",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0047",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "1323",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0585",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0241",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "id": "mx7emmys2fwiq",
+              "name": "Full Body C",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0739",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0027",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0426",
+                  "sets": 2,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0605",
+                  "sets": 3,
+                  "reps": 15,
+                  "weight": 0
+                }
+              ],
+              "_ts": 1796293261252
+            },
+            {
+              "name": "Full Body A",
+              "emoji": "figureStrength",
+              "ex": [
+                {
+                  "id": "0043",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "0025",
+                  "sets": 3,
+                  "reps": 8,
+                  "weight": 0
+                },
+                {
+                  "id": "2330",
+                  "sets": 3,
+                  "reps": 10,
+                  "weight": 0
+                },
+                {
+                  "id": "0586",
+                  "sets": 3,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0334",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                },
+                {
+                  "id": "0031",
+                  "sets": 2,
+                  "reps": 12,
+                  "weight": 0
+                }
+              ],
+              "id": "tr_aec51ee48105",
+              "origin": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "by": "Charlie測試",
+                "at": 1796345412024,
+                "sourceId": "mx7emmyskbrps",
+                "version": 1,
+                "server": "http://localhost:8080"
+              },
+              "_by": {
+                "kind": "trainer",
+                "id": "8JYeFYd_ObCOCSX4",
+                "name": "Charlie測試",
+                "at": 1796345412024
+              },
+              "_ts": 1796345412024
+            }
+          ],
+          "week": {
+            "1": [
+              "mx7emmyskbrps"
+            ],
+            "3": [
+              "mx7emmysq0p4a"
+            ],
+            "4": [
+              "tr_aec51ee48105"
+            ],
+            "5": [
+              "mx7emmys2fwiq"
+            ]
+          },
+          "dayPlan": {},
+          "dayNotes": {},
+          "dayForm": {},
+          "measurements": [],
+          "measurementEnabled": null,
+          "customMeasurements": [],
+          "measureUnit": null,
+          "queue": null,
+          "rotation": null,
+          "scheduleMode": null,
+          "programmes": {},
+          "programme": null,
+          "exWeights": {
+            "0043": {
+              "w": 45,
+              "d": "2026-12-03"
+            }
+          },
+          "workouts": [
+            {
+              "id": "wk0",
+              "d": "2026-12-01",
+              "start": 1796034075187,
+              "end": 1796034099137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk1",
+              "d": "2026-11-29",
+              "start": 1795861275187,
+              "end": 1795861299137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk2",
+              "d": "2026-11-25",
+              "start": 1795515675187,
+              "end": 1795515699137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            },
+            {
+              "id": "wk3",
+              "d": "2026-11-22",
+              "start": 1795256475187,
+              "end": 1795256499137,
+              "routineIds": [
+                "mx7emmyskbrps"
+              ],
+              "routineId": "mx7emmyskbrps",
+              "name": "Full Body A",
+              "bw": null,
+              "entries": [
+                {
+                  "id": "0043",
+                  "sets": [
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "s60pbdk1",
+                      "at": 1796293287153
+                    },
+                    {
+                      "w": 40,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sckez8f2",
+                      "at": 1796293290278
+                    },
+                    {
+                      "w": 45,
+                      "r": 8,
+                      "done": true,
+                      "sid": "sahwtgo3",
+                      "at": 1796293291385
+                    }
+                  ],
+                  "topW": 45,
+                  "target": {
+                    "id": "0043",
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  },
+                  "rid": "mx7emmyskbrps",
+                  "planned": {
+                    "sets": 3,
+                    "reps": 8,
+                    "weight": 0
+                  }
+                }
+              ],
+              "prs": [
+                "0043"
+              ],
+              "vol": 1000
+            }
+          ],
+          "customEx": [],
+          "gifSize": "mini",
+          "heatmapMetric": "time",
+          "volumeWarmups": false,
+          "volumeBodyweight": false,
+          "workoutView": "cards",
+          "collapseCompleted": false,
+          "exerciseView": "list",
+          "wc": {
+            "steppers": true,
+            "setShortcuts": false,
+            "pairButtons": false,
+            "exerciseButtons": false,
+            "exerciseChips": true,
+            "muscleMap": true,
+            "swipeSets": true
+          },
+          "hints": {
+            "swipeSets": true
+          },
+          "reminder": {
+            "on": false,
+            "time": "08:00",
+            "tz": null,
+            "nudge": false,
+            "tone": "friendly"
+          },
+          "effort": null,
+          "autoBackup": false,
+          "equipProfiles": [],
+          "activeEquipId": null,
+          "equipFilterOn": false,
+          "exNotes": {},
+          "exAliases": {},
+          "exShownName": {},
+          "favEx": [],
+          "weekStart": 1,
+          "wdec": 1,
+          "speedUnit": null,
+          "barWeights": {},
+          "plates": {},
+          "loadKind": {},
+          "dbLoad": {},
+          "dumbbells": {},
+          "stackWeights": {},
+          "exUnit": {},
+          "gymCards": [],
+          "lastGymCardId": null,
+          "checkIn": true,
+          "showWeightCard": true,
+          "weighIn": false,
+          "connStatus": true,
+          "shareMap": true,
+          "shareHide": [],
+          "connLocal": true,
+          "startFrom": "plan",
+          "warmupAuto": "off",
+          "lastFrom": "routine",
+          "progDefault": "linear",
+          "enParens": {},
+          "enOnly": {},
+          "logRef": "last",
+          "balanceTemplate": "poliquin",
+          "balanceOverrides": {},
+          "langAuto": true,
+          "streakRuleAsk": true,
+          "edited": {
+            "week.1": 1796293261252,
+            "week.3": 1796293261252,
+            "week.5": 1796293261252,
+            "layoutAsk": 1796293275213,
+            "hints": 1796293277686,
+            "week.2": 1796345412064,
+            "week.4": 1796345412024
+          },
+          "_ts": 1796345412074,
+          "_rev": 8,
+          "_wids": [
+            "43e6cdda4fc3d34f",
+            "8a3e62d0dfe44634",
+            "0a9bc81a8a026696",
+            "b8a5a7dfda505e7d",
+            "2104bdafe0c6bdbc",
+            "cf8314559e33be99",
+            "81981b620ee60585"
+          ],
+          "_wid": "598b52a2986dd5b2",
+          "deleted": {
+            "routines": {
+              "tr_784413050fe4": 1796345412064
+            }
+          }
+        },
+        "rev": 8
+      }
+    }
+  },
+  {
+    "step": "D64 改分享範圍同意書不對要擋",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/update"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "the consent text changed, please read it again",
+        "code": "consent-outdated",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        }
+      }
+    }
+  },
+  {
+    "step": "D65 改成課表只能看",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/update"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "scopes": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "view",
+          "bodyweight": "suggest",
+          "measurements": "off",
+          "photos": "view",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "pairScopes": null
+      }
+    }
+  },
+  {
+    "step": "D66 改完教練不能直接改課表",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they did not let you change that",
+        "code": "level"
+      }
+    }
+  },
+  {
+    "step": "D67 改別人的連線要擋",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/update"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such connection",
+        "code": "no-grant"
+      }
+    }
+  },
+  {
+    "step": "D68 爸的分享頁",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "leadMode": "row",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "leadConsent": {
+          "kind": "lead",
+          "v": 1,
+          "hash": "c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6",
+          "text": "You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do."
+        },
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "connections": [
+          {
+            "id": "gr_9jG87JgNb0kP",
+            "status": "active",
+            "paused": null,
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "view",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "since": 1796345411891,
+            "updated": 1796345412081,
+            "trainer": {
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "gym": null,
+            "lead": null
+          }
+        ],
+        "leadOnly": [],
+        "gyms": [],
+        "nutrition": "not-linked"
+      }
+    }
+  },
+  {
+    "step": "D69 爸的分享紀錄",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/log?limit=200"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "log": [
+          {
+            "id": "l_MU9t67lO",
+            "at": 1796345412082,
+            "ev": "grant.update",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "l_EFGZAsby",
+            "at": 1796345412076,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 改過的 Full Body A"
+          },
+          {
+            "id": "l_jFRdf1J2",
+            "at": 1796345412066,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 教練排的腿日, week.set Full Body B"
+          },
+          {
+            "id": "l_9TOb6-tN",
+            "at": 1796345412053,
+            "ev": "suggest.decline",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            }
+          },
+          {
+            "id": "l_sxZQ1L2D",
+            "at": 1796345412049,
+            "ev": "suggest.accept",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-04"
+          },
+          {
+            "id": "l_-RkUxxhY",
+            "at": 1796345412027,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put Full Body A, week.add Full Body A"
+          },
+          {
+            "id": "l_dybtPqRO",
+            "at": 1796345412018,
+            "ev": "trainer.comment",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "workouts"
+          },
+          {
+            "id": "l_wjlhsvGP",
+            "at": 1796345412014,
+            "ev": "suggest.new",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-03"
+          },
+          {
+            "id": "l_2XNeTryS",
+            "at": 1796345412013,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put 改過的 Full Body A"
+          },
+          {
+            "id": "l_ferHxXLk",
+            "at": 1796345412009,
+            "ev": "suggest.new",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-04"
+          },
+          {
+            "id": "l_tXwzH1LR",
+            "at": 1796345412001,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put 教練排的腿日, week.set Full Body B"
+          },
+          {
+            "id": "l_xCofTTQi",
+            "at": 1796345411957,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "photos",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412038
+          },
+          {
+            "id": "l_GbiqRhAC",
+            "at": 1796345411955,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "bodyweight",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412037
+          },
+          {
+            "id": "l_tVwgF1Rz",
+            "at": 1796345411949,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "plans",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412036
+          },
+          {
+            "id": "l_O_GkRL76",
+            "at": 1796345411947,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "workouts",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412036
+          },
+          {
+            "id": "l_bzw2QuPa",
+            "at": 1796345411930,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "metrics",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 3,
+            "last": 1796345412035
+          },
+          {
+            "id": "l_YUpoGJYu",
+            "at": 1796345411908,
+            "ev": "grant.accept",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "l_QUT5MNvb",
+            "at": 1796345411893,
+            "ev": "grant.create",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          }
+        ],
+        "nextBefore": null
+      }
+    }
+  },
+  {
+    "step": "D70 爸的紀錄分頁",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/log?limit=3"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "log": [
+          {
+            "id": "l_MU9t67lO",
+            "at": 1796345412082,
+            "ev": "grant.update",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "l_EFGZAsby",
+            "at": 1796345412076,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 改過的 Full Body A"
+          },
+          {
+            "id": "l_jFRdf1J2",
+            "at": 1796345412066,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 教練排的腿日, week.set Full Body B"
+          }
+        ],
+        "nextBefore": 1796345412066
+      }
+    }
+  },
+  {
+    "step": "D71 爸匯出分享資料",
+    "who": "dad",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing/export"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "exported": 1796345412090,
+        "server": "http://localhost:8080",
+        "memberships": [],
+        "grants": [
+          {
+            "id": "gr_9jG87JgNb0kP",
+            "memberId": "Kn2sZt2RlXqvtN_r",
+            "kind": "trainer",
+            "granteeId": "8JYeFYd_ObCOCSX4",
+            "gymId": null,
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "view",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "status": "active",
+            "created": 1796345411891,
+            "updated": 1796345412081,
+            "consentId": "c_IPtwo1MfsGRb"
+          }
+        ],
+        "consents": [
+          {
+            "id": "c_csOsw0Toeorc",
+            "kind": "trainer",
+            "memberId": "Kn2sZt2RlXqvtN_r",
+            "subjectId": "gr_9jG87JgNb0kP",
+            "v": 1,
+            "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+            "lang": "zh-TW",
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "apply",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "at": 1796345411891,
+            "revokedAt": 1796345412081
+          },
+          {
+            "id": "c_IPtwo1MfsGRb",
+            "kind": "trainer",
+            "memberId": "Kn2sZt2RlXqvtN_r",
+            "subjectId": "gr_9jG87JgNb0kP",
+            "v": 1,
+            "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+            "lang": "zh-TW",
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "view",
+              "bodyweight": "suggest",
+              "measurements": "off",
+              "photos": "view",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "at": 1796345412081,
+            "revokedAt": null
+          }
+        ],
+        "log": [
+          {
+            "id": "l_QUT5MNvb",
+            "at": 1796345411893,
+            "ev": "grant.create",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "l_YUpoGJYu",
+            "at": 1796345411908,
+            "ev": "grant.accept",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "l_bzw2QuPa",
+            "at": 1796345411930,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "metrics",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 3,
+            "last": 1796345412035
+          },
+          {
+            "id": "l_O_GkRL76",
+            "at": 1796345411947,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "workouts",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412036
+          },
+          {
+            "id": "l_tVwgF1Rz",
+            "at": 1796345411949,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "plans",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412036
+          },
+          {
+            "id": "l_GbiqRhAC",
+            "at": 1796345411955,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "bodyweight",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412037
+          },
+          {
+            "id": "l_xCofTTQi",
+            "at": 1796345411957,
+            "ev": "access",
+            "day": "2026-12-04",
+            "cat": "photos",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "n": 2,
+            "last": 1796345412038
+          },
+          {
+            "id": "l_tXwzH1LR",
+            "at": 1796345412001,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put 教練排的腿日, week.set Full Body B"
+          },
+          {
+            "id": "l_ferHxXLk",
+            "at": 1796345412009,
+            "ev": "suggest.new",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-04"
+          },
+          {
+            "id": "l_2XNeTryS",
+            "at": 1796345412013,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put 改過的 Full Body A"
+          },
+          {
+            "id": "l_wjlhsvGP",
+            "at": 1796345412014,
+            "ev": "suggest.new",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-03"
+          },
+          {
+            "id": "l_dybtPqRO",
+            "at": 1796345412018,
+            "ev": "trainer.comment",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "workouts"
+          },
+          {
+            "id": "l_-RkUxxhY",
+            "at": 1796345412027,
+            "ev": "trainer.change",
+            "actor": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "plans",
+            "msg": "routine.put Full Body A, week.add Full Body A"
+          },
+          {
+            "id": "l_sxZQ1L2D",
+            "at": 1796345412049,
+            "ev": "suggest.accept",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "cat": "bodyweight",
+            "msg": "bodyweight.put 2026-12-04"
+          },
+          {
+            "id": "l_9TOb6-tN",
+            "at": 1796345412053,
+            "ev": "suggest.decline",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            }
+          },
+          {
+            "id": "l_jFRdf1J2",
+            "at": 1796345412066,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 教練排的腿日, week.set Full Body B"
+          },
+          {
+            "id": "l_EFGZAsby",
+            "at": 1796345412076,
+            "ev": "trainer.undo",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "peer": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "msg": "routine.put 改過的 Full Body A"
+          },
+          {
+            "id": "l_MU9t67lO",
+            "at": 1796345412082,
+            "ev": "grant.update",
+            "actor": {
+              "kind": "self",
+              "id": "Kn2sZt2RlXqvtN_r",
+              "name": "爸測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          }
+        ],
+        "inbox": [
+          {
+            "id": "i_flwGZR-Plto",
+            "at": 1796345411909,
+            "status": "open",
+            "seen": true,
+            "kind": "notice",
+            "notice": "connected",
+            "names": [
+              "Charlie測試"
+            ],
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP"
+          },
+          {
+            "id": "i_lh10fd7BPRE",
+            "at": 1796345412008,
+            "status": "accepted",
+            "seen": true,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "ops": [
+              {
+                "op": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ],
+            "message": "今天量的",
+            "answeredAt": 1796345412050
+          },
+          {
+            "id": "i_KpmJ5BHGWpY",
+            "at": 1796345412014,
+            "status": "declined",
+            "seen": true,
+            "kind": "suggest",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "ops": [
+              {
+                "op": "bodyweight.put",
+                "d": "2026-12-03",
+                "w": 71.5
+              }
+            ],
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-03",
+                "w": 71.5
+              }
+            ],
+            "cats": [
+              "bodyweight"
+            ],
+            "answeredAt": 1796345412052
+          },
+          {
+            "id": "i_L_arhs7yAnU",
+            "at": 1796345412017,
+            "status": "open",
+            "seen": true,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "workoutId": "wk0",
+            "workout": {
+              "d": "2026-12-01",
+              "name": "Full Body A"
+            },
+            "text": "深蹲很穩！"
+          },
+          {
+            "id": "i_4KfE1aT6EdA",
+            "at": 1796345412028,
+            "status": "read",
+            "seen": true,
+            "kind": "comment",
+            "from": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "text": "週四練這個",
+            "about": "Full Body A",
+            "answeredAt": 1796345412056
+          },
+          {
+            "id": "i_BEI2pXTCf_k",
+            "at": 1796345412083,
+            "status": "open",
+            "seen": false,
+            "kind": "notice",
+            "notice": "scopes",
+            "names": [
+              "Charlie測試"
+            ],
+            "grantId": "gr_9jG87JgNb0kP"
+          }
+        ],
+        "undo": [
+          {
+            "id": "u_JNChDUmbpmM",
+            "at": 1796345412000,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "教練排的腿日",
+                "isNew": true,
+                "id": "tr_784413050fe4"
+              },
+              {
+                "kind": "week.set",
+                "day": 2,
+                "name": "Full Body B"
+              }
+            ],
+            "inverse": [
+              {
+                "list": "routines",
+                "key": "tr_784413050fe4",
+                "value": null
+              },
+              {
+                "list": "week",
+                "key": "2",
+                "value": null
+              }
+            ],
+            "touched": [
+              {
+                "list": "routines",
+                "key": "tr_784413050fe4"
+              },
+              {
+                "list": "week",
+                "key": "2"
+              }
+            ],
+            "fp": {
+              "routines|tr_784413050fe4": "8YQ3pmpOi0EgAEnQ",
+              "week|2": "KqIItLUeuYz8uVM-"
+            },
+            "undoneAt": 1796345412065
+          },
+          {
+            "id": "u_-b9emYL174k",
+            "at": 1796345412012,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "改過的 Full Body A",
+                "isNew": false,
+                "id": "mx7emmyskbrps"
+              }
+            ],
+            "inverse": [
+              {
+                "list": "routines",
+                "key": "mx7emmyskbrps",
+                "value": {
+                  "id": "mx7emmyskbrps",
+                  "name": "Full Body A",
+                  "emoji": "figureStrength",
+                  "ex": [
+                    {
+                      "id": "0043",
+                      "sets": 3,
+                      "reps": 8,
+                      "weight": 0
+                    },
+                    {
+                      "id": "0025",
+                      "sets": 3,
+                      "reps": 8,
+                      "weight": 0
+                    },
+                    {
+                      "id": "2330",
+                      "sets": 3,
+                      "reps": 10,
+                      "weight": 0
+                    },
+                    {
+                      "id": "0586",
+                      "sets": 3,
+                      "reps": 12,
+                      "weight": 0
+                    },
+                    {
+                      "id": "0334",
+                      "sets": 2,
+                      "reps": 12,
+                      "weight": 0
+                    },
+                    {
+                      "id": "0031",
+                      "sets": 2,
+                      "reps": 12,
+                      "weight": 0
+                    }
+                  ],
+                  "_ts": 1796293261252
+                }
+              }
+            ],
+            "touched": [
+              {
+                "list": "routines",
+                "key": "mx7emmyskbrps"
+              }
+            ],
+            "fp": {
+              "routines|mx7emmyskbrps": "OOsZuzf16kKTJEFk"
+            },
+            "undoneAt": 1796345412076
+          },
+          {
+            "id": "u_f4Gfooe7fRk",
+            "at": 1796345412026,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "accepted": false,
+            "cats": [
+              "plans"
+            ],
+            "summary": [
+              {
+                "kind": "routine.put",
+                "name": "Full Body A",
+                "isNew": true,
+                "id": "tr_aec51ee48105"
+              },
+              {
+                "kind": "week.add",
+                "day": 4,
+                "name": "Full Body A"
+              }
+            ],
+            "inverse": [
+              {
+                "list": "routines",
+                "key": "tr_aec51ee48105",
+                "value": null
+              },
+              {
+                "list": "week",
+                "key": "4",
+                "value": null
+              }
+            ],
+            "touched": [
+              {
+                "list": "routines",
+                "key": "tr_aec51ee48105"
+              },
+              {
+                "list": "week",
+                "key": "4"
+              }
+            ],
+            "fp": {
+              "routines|tr_aec51ee48105": "EjOJYS541EgXfOJP",
+              "week|4": "U3-Il1zzQ9cHrNhr"
+            }
+          },
+          {
+            "id": "u_AsHi5aph_fo",
+            "at": 1796345412048,
+            "by": {
+              "kind": "trainer",
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "grantId": "gr_9jG87JgNb0kP",
+            "accepted": true,
+            "cats": [
+              "bodyweight"
+            ],
+            "summary": [
+              {
+                "kind": "bodyweight.put",
+                "d": "2026-12-04",
+                "w": 71.2
+              }
+            ],
+            "inverse": [
+              {
+                "list": "bodyweight",
+                "key": "2026-12-04",
+                "value": null
+              }
+            ],
+            "touched": [
+              {
+                "list": "bodyweight",
+                "key": "2026-12-04"
+              }
+            ],
+            "fp": {
+              "bodyweight|2026-12-04": "MzStRVfuj3sbCkpk"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "step": "D72 斷開別人的連線要擋",
+    "who": "mom",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/disconnect"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such connection",
+        "code": "no-grant"
+      }
+    }
+  },
+  {
+    "step": "D73 爸斷開",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/disconnect"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D74 斷開後教練查爸回「不再分享」",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they do not share that with you any more",
+        "code": "not-shared"
+      }
+    }
+  },
+  {
+    "step": "D75 斷開後改資料也擋",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/ops"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they do not share that with you any more",
+        "code": "not-shared"
+      }
+    }
+  },
+  {
+    "step": "D76 再斷一次",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/disconnect"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such connection",
+        "code": "no-grant"
+      }
+    }
+  },
+  {
+    "step": "D77 女朋友連線",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/connect"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "gr_s_Jiu7g31e9y",
+        "status": "pending",
+        "leadId": null
+      }
+    }
+  },
+  {
+    "step": "D78 管理員拿掉自己的教練身分",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/trainer"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "free": false
+      }
+    }
+  },
+  {
+    "step": "D79 女朋友的分享頁顯示暫停",
+    "who": "gf",
+    "req": {
+      "method": "GET",
+      "path": "/api/sharing"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "leadMode": "row",
+        "consent": {
+          "kind": "trainer",
+          "v": 1,
+          "hash": "bbf4b57a69dfbc9d3f1e1b4b6bf23632d242f27008539b974d83fa6b714a8677",
+          "text": "You are letting this trainer see the categories marked here, and change the ones marked suggest or apply. If the trainer works for a gym, its gym lead sees the categories in the gym lead row, never more than view. You can change this or disconnect any time, and it stops working the moment you do. Every look and every change is written to your sharing log, which only you can read."
+        },
+        "leadConsent": {
+          "kind": "lead",
+          "v": 1,
+          "hash": "c26e318da21c578d9197894a137d5ce8a1d6fe9d273138144904695b3538a5a6",
+          "text": "You are joining this gym. Its gym lead sees your name and the categories you mark here, never more than view. You can change this or leave the gym any time, and it stops working the moment you do."
+        },
+        "defaults": {
+          "metrics": "view",
+          "workouts": "view",
+          "plans": "suggest",
+          "bodyweight": "view",
+          "measurements": "off",
+          "photos": "off",
+          "notes": "off",
+          "nutrition": "off"
+        },
+        "connections": [
+          {
+            "id": "gr_s_Jiu7g31e9y",
+            "status": "active",
+            "paused": "not-trainer",
+            "scopes": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "suggest",
+              "bodyweight": "view",
+              "measurements": "off",
+              "photos": "off",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "since": 1796345412104,
+            "updated": 1796345412108,
+            "trainer": {
+              "id": "8JYeFYd_ObCOCSX4",
+              "name": "Charlie測試"
+            },
+            "gym": null,
+            "lead": null
+          }
+        ],
+        "leadOnly": [],
+        "gyms": [],
+        "nutrition": "not-linked"
+      }
+    }
+  },
+  {
+    "step": "D80 暫停中教練看不到",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/member?id=…"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "they do not share that with you any more",
+        "code": "not-shared"
+      }
+    }
+  },
+  {
+    "step": "D81 恢復教練身分後列表又有女朋友",
+    "who": "charlie",
+    "req": {
+      "method": "GET",
+      "path": "/api/trainer/members?today=2026-12-04"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "today": "2026-12-04",
+        "members": [
+          {
+            "grantId": "gr_s_Jiu7g31e9y",
+            "member": {
+              "id": "LcOMpQ6wpg0ob6ZW",
+              "name": "女朋友測試"
+            },
+            "gym": null,
+            "levels": {
+              "metrics": "view",
+              "workouts": "view",
+              "plans": "suggest",
+              "bodyweight": "view",
+              "measurements": "off",
+              "photos": "off",
+              "notes": "off",
+              "nutrition": "off"
+            },
+            "paused": null,
+            "since": 1796345412104,
+            "summary": {
+              "shares": [
+                "metrics",
+                "workouts",
+                "plans",
+                "bodyweight"
+              ],
+              "flags": []
+            },
+            "exNames": []
+          }
+        ],
+        "requests": 0,
+        "leads": []
+      }
+    }
+  },
+  {
+    "step": "D82 教練斷開女朋友",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/disconnect"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "D83 教練斷開不存在的",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/trainer/disconnect"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "no such member",
+        "code": "no-grant"
+      }
+    }
+  },
+  {
+    "step": "D84 健身房離開不做（D22），原版回應留作參考",
+    "who": "gf",
+    "req": {
+      "method": "POST",
+      "path": "/api/sharing/leave"
+    },
+    "res": {
+      "status": 404,
+      "body": {
+        "error": "you are not in that gym",
+        "code": "not-member"
+      }
+    }
+  }
+]
