@@ -1,5 +1,6 @@
 // 管理員：邀請碼（原版 server.js 3564～3599）、管帳號（3398～3561，第 3 段）
 import crypto from 'node:crypto';
+import { orgFor, afterAccountRemoved } from './trainer.js';
 import { json, readBody, text } from '../http.js';
 import { readSession } from '../session.js';
 import { isAdmin, isOwner, ownerId, namesOf, getUser, listUsers, setFlagStmt, removeAccountStmts, notLastAdmin } from '../store/users.js';
@@ -49,8 +50,8 @@ export const adminRoutes = {
         workouts, lastSync, hasPush: false, live: null,
       };
     });
-    // trainers 在第 4 段教練功能做好後才回；password_login 永遠沒有（D14）
-    return json(200, { users, invite_only: ctx.cfg.INVITE_ONLY, data_view: false, now: Date.now() });
+    // password_login 永遠沒有（D14）
+    return json(200, { users, invite_only: ctx.cfg.INVITE_ONLY, data_view: false, ...(ctx.cfg.TRAINERS ? { trainers: true } : {}), now: Date.now() });
   },
 
   // 原版 3427：單人頁，只給數字不給內容
@@ -67,6 +68,8 @@ export const adminRoutes = {
       },
       unit: st.unit, lastSync: st.lastSync, hasPush: false, bytes: st.bytes, counts: st.counts,
       data_view: false,
+      // 原版 3447：教練身分、有幾條連線（第 4 段）
+      ...(ctx.cfg.TRAINERS ? await (async () => { const org = await orgFor(ctx.db); return { roles: org.rolesOf(u.id), grants: org.get().grants.filter(g => g.memberId === u.id && g.status === 'active').length }; })() : {}),
     });
   },
 
@@ -112,6 +115,7 @@ export const adminRoutes = {
     // 「刪了還有管理員」寫進同一批，跟同時拿掉別人管理員的請求不會打架
     const res = await ctx.db.batch(removeAccountStmts(ctx.db, u.id, notLastAdmin(u.id)));
     if (res.at(-1).meta.changes !== 1) return (await getUser(ctx.db, u.id)) ? json(400, { error: 'cannot delete the last admin' }) : noSuchUser();
+    await afterAccountRemoved(ctx.db, u.id);
     return json(200, { ok: true, id: u.id });
   },
 

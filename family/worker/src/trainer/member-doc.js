@@ -8,6 +8,10 @@
 // 抓不到什麼：原版 projections、ops 本身的對錯（照搬）；test/member-doc.mjs 拿整份讀寫逐字比對
 import { DEL_LISTS } from '../../../../api/sync-stamps.js';
 import { TOP, ORDER, rowId, splittable } from '../../../shared/sync-rows.js';
+import crypto from 'node:crypto';
+import { OrgError } from '../../../../api/trainers/org-store.js';
+import { docStore, writeDoc } from '../store/docs.js';
+import { commitDelta, SyncError } from '../sync/commit.js';
 
 const DAY = 86400000;
 const LITE = new WeakSet();
@@ -136,4 +140,46 @@ const dated = S => records(S?.workouts).filter(w => isISO(w.d)).sort((a, b) => (
 export function pageKeys(S, { before = null, limit = 20 } = {}) {
   const all = dated(S).filter(w => !before || w.d < before);
   return all.slice(0, Math.max(1, Math.min(100, limit))).map(w => String(DEL_LISTS.workouts(w)));
+}
+
+/* ---------- D1 版的讀寫入口（接口用；上面的純函式在 test/member-doc.mjs 跟原版比過） ---------- */
+
+/** 原版 state.read：沒有資料回 null。fullSince、fullKeys 見 loadRows */
+export async function readFor(db, uid, opts = {}) {
+  const { meta, rows } = await loadRows(db, uid, opts);
+  return buildState(meta, rows).S;
+}
+/** 家人詳細頁：先讀最近 245 天，再補這一頁會列出的紀錄 */
+export async function readDetail(db, uid, { today, before = null, limit = 20 } = {}) {
+  const fullSince = fullSinceOf(today);
+  const first = await readFor(db, uid, { fullSince });
+  if (!first) return null;
+  return readFor(db, uid, { fullSince, fullKeys: pageKeys(first, { before, limit }) });
+}
+
+/**
+ * 原版 writeStateAs：替別人改資料。fn(S, t) 改 S；skipIf(結果) 為真就不寫。
+ * 改完算差異交給 commitDelta（跟手機上傳同一條合併），再用第 2 段的 writeDoc 寫（讀到的版本還在才寫）。
+ * 這幾種情況整個重來（最多 4 次）：精簡內容的紀錄被換掉（改讀完整）、中間有手機上傳（衝突）
+ */
+export async function writeAs(db, uid, fn, { skipIf = null, fullKeys = [] } = {}) {
+  let keys = fullKeys.map(String);
+  for (let i = 0; ; i++) {
+    const last = i >= 3;
+    const { meta, rows } = await loadRows(db, uid, { fullSince: null, fullKeys: keys });
+    if (!meta) throw new OrgError(409, 'not-synced', 'they have not synced this profile with the server yet');
+    const { S, orig, lites } = buildState(meta, rows);
+    const t = Math.max(Date.now(), highestOf(rows) + 1);
+    const result = fn(S, t);
+    if (skipIf && skipIf(result)) return result;
+    stampAsServer(S, t);
+    let delta;
+    try { delta = deltaOf(S, orig, lites); }
+    catch (e) { if (e instanceof LiteReplaced && !last) { keys = [...keys, ...e.keys]; continue; } throw e; }
+    let r;
+    try { r = await commitDelta(docStore(db, uid), { baseRev: meta.rev, baseWid: meta.wid, stamped: true, ...delta }, { now: t, newWid: crypto.randomBytes(8).toString('hex') }); }
+    catch (e) { if (e instanceof SyncError && e.status === 409 && !last) continue; throw e; }
+    if (await writeDoc(db, uid, r.base, r.writes, Date.now())) return result;
+    if (last) throw new OrgError(409, 'busy', 'their profile changed meanwhile, try again');
+  }
 }

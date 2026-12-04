@@ -9,8 +9,9 @@ import { authRoutes } from './routes/auth.js';
 import { adminRoutes } from './routes/admin.js';
 import { accountRoutes } from './routes/account.js';
 import { dataRoutes } from './routes/data.js';
+import { trainerRoutes } from './routes/trainer.js';
 
-const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes };
+const routes = { ...authRoutes, ...adminRoutes, ...accountRoutes, ...dataRoutes, ...trainerRoutes };
 
 // 原版 THROTTLED（server.js 1236）只留這裡有的接口：每個地址每分鐘 60 次；輸換機碼另外算輸錯次數
 const THROTTLED = {

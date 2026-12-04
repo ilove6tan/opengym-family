@@ -1,6 +1,7 @@
 // 帳號：註冊、登入、登出（只有 Face ID；密碼登入不做，D14）
 // 每個處理函式對應原版 api/server.js 同名的那一條，行號寫在旁邊方便對照
 import crypto from 'node:crypto';
+import { trainerRolesOf } from './trainer.js';
 import {
   generateRegistrationOptions, verifyRegistrationResponse,
   generateAuthenticationOptions, verifyAuthenticationResponse,
@@ -24,7 +25,7 @@ export const authRoutes = {
   // 原版 2572
   'GET /api/health': async ({ db }) => json(200, { ok: true, users: await countUsers(db), writable: true }),
 
-  // 原版 2581。沒做的功能（AI 教練、教練、個人金鑰、上傳）不回，前端就不顯示；之後的段落做了再加
+  // 原版 2581。沒做的功能（AI 教練、個人金鑰、上傳）不回，前端就不顯示；之後的段落做了再加
   'GET /api/config': async (ctx) => {
     const { cfg } = ctx;
     const user = await readSession(ctx);
@@ -34,6 +35,8 @@ export const authRoutes = {
       ...(user ? { gzip_body: true } : {}),
       ...(cfg.DEFAULT_LANG ? { default_lang: cfg.DEFAULT_LANG } : {}),
       ...(user ? { coach: null } : {}),
+      // 原版 2628：教練功能開著、有登入才給；roles 決定手機顯不顯示教練頁（每個接口還會再檢查）
+      ...(cfg.TRAINERS && user ? { trainers: { on: true, leadAccess: 'row', roles: await trainerRolesOf(ctx.db, user.id) } } : {}),
     });
   },
 

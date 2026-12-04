@@ -2,6 +2,7 @@
 // 每個處理函式對應原版 api/server.js 同名的那一條，行號寫在旁邊方便對照
 // Face ID 清單、改名、「最後一支不能刪」的規則直接用原版 api/passkeys-store.js，不抄不改
 import { generateRegistrationOptions, verifyRegistrationResponse, verifyAuthenticationResponse } from '@simplewebauthn/server';
+import { afterAccountRemoved } from './trainer.js';
 import { listPasskeys, passkeyName, passkeyRemovalRefused, MAX_PASSKEYS } from '../../../../api/passkeys-store.js';
 import { json, readBody, text } from '../http.js';
 import { sessionOf, readSession, sessionVersion, sessionCookie, clearCookie } from '../session.js';
@@ -278,6 +279,7 @@ export const accountRoutes = {
     // 「不是最後一個管理員」寫進每一句刪除：兩個管理員同時刪自己，後到的那批會被擋
     const res = await ctx.db.batch(removeAccountStmts(ctx.db, user.id, notLastAdmin(user.id)));
     if (res.at(-1).meta.changes !== 1) return (await getUser(ctx.db, user.id)) ? refuseLastAdmin() : notSignedIn();
+    await afterAccountRemoved(ctx.db, user.id);
     return json(200, { ok: true }, { 'Set-Cookie': clearCookie(ctx.cfg) });
   },
 };

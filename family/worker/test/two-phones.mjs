@@ -11,6 +11,10 @@ import { createSync } from '../../../frontend/src/lib/sync-mirror-core.js';
 import { rowsToText, rowId, TOP, ORDER } from '../../shared/sync-rows.js';
 import { commitDelta, SyncError } from '../src/sync/commit.js';
 import { setSeed, rnd, pick, chance, clone, refPut, base, graveyard, mutate } from './gen.mjs';
+import { applyOps, OpError } from '../../../api/trainers/ops.js';
+import { liteOf } from '../src/store/docs.js';
+import { buildState, deltaOf, highestOf, stampAsServer, LiteReplaced } from '../src/trainer/member-doc.js';
+import { refWriteAs, randomOps, seqRand, iso } from './trainer-ref.mjs';
 
 const ROUNDS = Number(process.argv[2]) || 120;
 setSeed(Number(process.argv[3]) || 4242);
@@ -86,6 +90,26 @@ function makeServer() {
       }
       throw new Error('test router: ' + method + ' ' + path);
     },
+    // 第 4 段 A3：伺服器替家人寫入教練的修改（照 member-doc.js writeAs：訓練紀錄只讀精簡，要改的那幾筆讀完整）
+    async writeAs(fn, fullKeys = []) {
+      for (let keys = fullKeys.map(String), i = 0; ; i++) {
+        const meta = await store.meta();
+        const rows = [...store.rows.values()].filter(r => !r.gone).map(r => {
+          const [, lite] = liteOf({ p: r.p, text: r.text });
+          return { p: r.p, k: r.k, h: r.h, stamp: r.stamp, lite, data: r.p === 'workouts' && lite !== null && !keys.includes(r.k) ? null : r.text };
+        });
+        const { S, orig, lites } = buildState(meta, rows);
+        const t = Math.max(clock, highestOf(rows) + 1);
+        fn(S, t);
+        stampAsServer(S, t);
+        let delta;
+        try { delta = deltaOf(S, orig, lites); } catch (e) { if (e instanceof LiteReplaced && i < 3) { keys = [...keys, ...e.keys]; continue; } throw e; }
+        const r = await commitDelta(storeApi(store), { baseRev: meta.rev, baseWid: meta.wid, stamped: true, ...delta }, { now: t, newWid: 'wid' + (wids + 1) });
+        store.apply(r.writes);
+        wids++;
+        return;
+      }
+    },
   };
 }
 
@@ -115,6 +139,9 @@ function makeRefServer() {
       }
       throw new Error('ref router: ' + path);
     },
+    // 原版 writeStateAs
+    state: () => (stored ? JSON.parse(stored) : null),
+    writeAs(fn) { stored = refWriteAs(stored, fn, { wid: 'wid' + (wids + 1), now: clock }).text; wids++; },
   };
 }
 
@@ -174,7 +201,7 @@ function memStorage() {
 
 // ── 主迴圈 ──
 const t0 = realNow();
-let imports = 0, steps = 0, drifts = 0, staleRestarts = 0, midPages = 0, pagedFull = 0;
+let trainerEdits = 0, trainerMid = 0, imports = 0, steps = 0, drifts = 0, staleRestarts = 0, midPages = 0, pagedFull = 0;
 const fails = [];
 for (let round = 0; round < ROUNDS && !fails.length; round++) {
   graveyard.length = 0;
@@ -191,7 +218,7 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
   for (let i = 0; i < n; i++) {
     clock += 1000 + Math.floor(rnd() * 5e5);
     const who = chance(0.5) ? 'A' : 'B', other = who === 'A' ? 'B' : 'A';
-    const act = pick(['edit', 'edit', 'push', 'push', 'pull', 'pull', 'editpush', 'editpush', 'stale', 'midpage', 'import', i > 6 && chance(0.3) ? 'corrupt' : 'pull']);
+    const act = pick(['edit', 'edit', 'push', 'push', 'pull', 'pull', 'editpush', 'editpush', 'stale', 'midpage', 'import', 'trainer', i > 6 && chance(0.3) ? 'corrupt' : 'pull']);
     let resRef, resOurs;
     if (act === 'edit' || act === 'editpush') {
       // 同一個改動套到兩套的手機（先在原版產生，再把結果複製給新版，確保改動一樣）
@@ -231,6 +258,34 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
         if (otherRes === undefined) { fails.push(`回合 ${round} 第 ${i} 步：應該分頁卻沒分頁`); break; }
         pagedFull++;
       }
+    }
+    if (act === 'trainer') {
+      // 第 4 段 A3：這支手機下載到一半，伺服器替家人寫入教練的修改；原版等同教練先改、這支手機再下載
+      const S0 = ref.state();
+      if (!S0 || !phones.ref[who].S) continue;
+      const ops = randomOps(S0, iso(clock));
+      if (!ops.length) continue;
+      const seed = round * 1000 + i;
+      const by = { kind: 'trainer', id: 'coachX', name: '教練' };
+      const fn = (S, t) => { applyOps(S, ops, { by, t, rand: seqRand(seed) }); };
+      const editKeys = ops.filter(o => o.op === 'workout.edit').map(o => o.id);
+      let refErr = null;
+      try { ref.writeAs(fn); } catch (e) { if (!(e instanceof OpError)) throw e; refErr = e.code; }
+      resRef = await phones.ref[who].pull();
+      await sync[who].forget(uid);   // 逼它整份下載，才會分頁
+      const liveRows = [...ours.store.rows.values()].filter(r => !r.gone).length;
+      let oursErr = null;
+      const write = async () => { try { await ours.writeAs(fn, editKeys); } catch (e) { if (!(e instanceof OpError)) throw e; oursErr = e.code; } };
+      if (liveRows <= PAGE + 2) { await write(); resOurs = await phones.ours[who].pull(); }
+      else {
+        let done = false;
+        ours.setMidPage(async () => { await write(); done = true; trainerMid++; });
+        resOurs = await phones.ours[who].pull();
+        ours.setMidPage(null);
+        if (!done) { fails.push(`回合 ${round} 第 ${i} 步：應該分頁卻沒分頁`); break; }
+      }
+      if (refErr !== oursErr) { fails.push(`回合 ${round} 第 ${i} 步：教練修改的錯誤不同 原版 ${refErr}／新版 ${oursErr}`); break; }
+      trainerEdits++;
     }
     if (act === 'import') {
       // 這支手機匯入備份（改一筆後不帶版本號蓋過），送出前一刻另一支手機剛好上傳；原版：另一支先寫、這支再蓋過
@@ -308,6 +363,6 @@ for (let round = 0; round < ROUNDS && !fails.length; round++) {
   }
 }
 Date.now = realNow;
-console.log(`兩支手機測試：${ROUNDS} 回合、${steps} 步；下載途中另一支上傳 ${midPages} 次（有分頁 ${pagedFull} 次）、存檔沒存到再重開 ${staleRestarts} 次、上次對過的版本被弄壞 ${drifts} 次、匯入備份撞上別支寫入 ${imports} 次；${((realNow() - t0) / 1000).toFixed(1)} 秒`);
+console.log(`兩支手機測試：${ROUNDS} 回合、${steps} 步；教練改資料 ${trainerEdits} 次（其中手機下載到一半 ${trainerMid} 次）、下載途中另一支上傳 ${midPages} 次（有分頁 ${pagedFull} 次）、存檔沒存到再重開 ${staleRestarts} 次、上次對過的版本被弄壞 ${drifts} 次、匯入備份撞上別支寫入 ${imports} 次；${((realNow() - t0) / 1000).toFixed(1)} 秒`);
 if (fails.length) { console.log('不同：\n' + fails.join('\n')); process.exit(1); }
 console.log('兩套每一步都一樣');

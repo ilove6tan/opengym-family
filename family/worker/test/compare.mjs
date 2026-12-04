@@ -32,7 +32,9 @@ let dev = null;
 async function startDev(inviteOnly) {
   const args = ['dev', '--env', 'localtest', '--port', String(PORT), '--persist-to', PERSIST, '--log-level', 'error',
     '--var', `ORIGIN:${BASE}`, '--var', 'RP_ID:localhost', '--var', `INVITE_ONLY:${inviteOnly}`,
-    '--var', `SESSION_SECRET:${SECRET}`];
+    '--var', `SESSION_SECRET:${SECRET}`,
+    // 第 1～3 段的標準答案是原版教練功能關著錄的；開著的情況在 compare-d.mjs 比（第 4 段）
+    '--var', 'TRAINERS:off'];
   dev = spawn(wrangler, args, { cwd: WORKER, stdio: ['pipe', 'pipe', 'pipe'] });
   dev.stderr.on('data', d => process.env.DEBUG && process.stderr.write(d));
   for (let i = 0; i < 100; i++) {

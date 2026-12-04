@@ -15,6 +15,8 @@ export function configOf(env) {
     INVITE_ONLY: on(env.INVITE_ONLY),
     FIRST_USER_ADMIN: on(env.FIRST_USER_ADMIN),
     ALLOW_GUEST: notOff(env.ALLOW_GUEST),
+    // 第 4 段家人教練：原版預設關，家裡要用所以 wrangler 設定裡打開
+    TRAINERS: on(env.TRAINERS),
     DEFAULT_LANG: /^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(lang) ? lang : '',
     SESSION_DAYS: Math.max(1, +(env.SESSION_DAYS || 90) || 90),
     SECURE: /^https:/i.test(ORIGIN) ? ' Secure;' : '',
