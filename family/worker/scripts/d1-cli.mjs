@@ -1,5 +1,5 @@
 // 伺服器指令共用：對 D1 下一句 SQL（透過 wrangler d1 execute）
-// 要對哪個資料庫由呼叫的人帶：--remote（正式）或 --local [--persist-to 資料夾]（本機），可再加 --env
+// 要對哪個資料庫由呼叫的人帶：--remote（正式）或 --local [--persist-to 資料夾]（本機），可再加 --env、--config（臨時站的設定檔）
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ export function splitArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--remote' || a === '--local') target.push(a);
-    else if (a === '--env' || a === '--persist-to') target.push(a, argv[++i]);
+    else if (a === '--env' || a === '--persist-to' || a === '--config') target.push(a, argv[++i]);
     else rest.push(a);
   }
   if (!target.includes('--remote') && !target.includes('--local')) {
