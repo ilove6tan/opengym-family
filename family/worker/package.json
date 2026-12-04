@@ -5,8 +5,8 @@
   "scripts": {
     "build:assets": "node scripts/build-assets.mjs",
     "dev": "wrangler dev --env localtest --port 8787",
-    "test": "node --no-warnings test/row-lite.mjs && node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node --no-warnings test/races.mjs && node test/compare.mjs",
-    "test:deep": "node test/equiv.mjs 3000 777 && node test/two-phones.mjs 1000 99",
+    "test": "node --no-warnings test/row-lite.mjs && node --no-warnings test/member-doc.mjs 150 && node test/equiv.mjs 400 && node test/two-phones.mjs 200 && node --no-warnings test/races.mjs && node test/compare.mjs",
+    "test:deep": "node --no-warnings test/member-doc.mjs 1000 99 && node test/equiv.mjs 3000 777 && node test/two-phones.mjs 1000 99",
     "bench": "node test/bench-cpu.mjs"
   },
   "dependencies": {
