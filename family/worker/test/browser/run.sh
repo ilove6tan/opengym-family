@@ -7,12 +7,13 @@ W="$(cd "$S/../.." && pwd)"
 pkill -f "wrangler dev --env localtest --port 8796" ; sleep 1
 mkdir -p "$S/old" && mv "$S/persist" "$S/old/persist-$(date +%s)" 2>/dev/null; mkdir "$S/persist"
 cd "$W" && ./node_modules/.bin/wrangler d1 migrations apply DB --env localtest --local --persist-to "$S/persist" >/dev/null 2>&1
-./node_modules/.bin/wrangler dev --env localtest --port 8796 --persist-to "$S/persist" --log-level error --var ORIGIN:http://localhost:8796 --var RP_ID:localhost --var INVITE_ONLY:0 --var SESSION_SECRET:"$(cat "$S/secret.txt")" > "$S/dev.log" 2>&1 &
+./node_modules/.bin/wrangler dev --env localtest --port 8796 --persist-to "$S/persist" --log-level error --var ORIGIN:http://localhost:8796 --var RP_ID:localhost --var INVITE_ONLY:0 --var TRAINERS:on --var SESSION_SECRET:"$(cat "$S/secret.txt")" > "$S/dev.log" 2>&1 &
 DEV=$!
 for i in $(seq 1 60); do curl -sf http://localhost:8796/api/health >/dev/null && break; sleep 0.5; done
-# 跑哪一個：a8（預設，同步兩視窗）或 s3（第 3 段帳號設定、換新手機、管理員）
+# 跑哪一個：a8（預設，同步兩視窗）、s3（第 3 段帳號設定、換新手機、管理員）或 s4（第 4 段家人教練）
 case "${1:-a8}" in
   s3) cd "$S" && node s3.mjs; R=$? ;;
+  s4) cd "$S" && node s4.mjs; R=$? ;;
   *)  cd "$S" && node login.mjs && node a8.mjs; R=$? ;;
 esac
 kill $DEV 2>/dev/null; wait $DEV 2>/dev/null

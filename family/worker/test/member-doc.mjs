@@ -12,7 +12,7 @@ import { cleanOps, applyOps, applyRestores, fingerprintOf, OpError } from '../..
 import { docToRows, rowsToText, rowId, TOP, ORDER, hashText } from '../../shared/sync-rows.js';
 import { commitDelta, WID_KEEP } from '../src/sync/commit.js';
 import { liteOf } from '../src/store/docs.js';
-import { buildState, deltaOf, highestOf, fullSinceOf, pageKeys, stampAsServer, LiteReplaced } from '../src/trainer/member-doc.js';
+import { buildState, deltaOf, highestOf, fullSinceOf, missingKeys, stampAsServer, LiteReplaced } from '../src/trainer/member-doc.js';
 import { setSeed, rnd, pick, chance, clone, MemStore, base, graveyard, mutate } from './gen.mjs';
 import { refWriteAs, randomOps, seqRand, DAY, iso } from './trainer-ref.mjs';
 
@@ -53,7 +53,9 @@ function newList(mem) { return buildState(mem.meta_, memRows(mem)).S; }
 function newDetail(mem, today, before, limit) {
   const fullSince = fullSinceOf(today);
   const first = buildState(mem.meta_, memRows(mem, { fullSince })).S;
-  return buildState(mem.meta_, memRows(mem, { fullSince, fullKeys: pageKeys(first, { before, limit }) })).S;
+  const miss = missingKeys(first, { before, limit });
+  if (!miss.length) { firstOnly++; return first; }
+  return buildState(mem.meta_, memRows(mem, { fullSince, fullKeys: miss })).S;
 }
 
 // ── 隨機資料：起始資料加上兩年份的訓練紀錄，再讓手機隨機改幾次 ──
@@ -82,7 +84,7 @@ function firstDiff(a, b, path = '') {
   return `${path}：原版 ${JSON.stringify(a)?.slice(0, 200)}，新版 ${JSON.stringify(b)?.slice(0, 200)}`;
 }
 
-let removes = 0, crashes = 0, skipped = 0, rounds = 0, writes = 0, undos = 0, reads = 0, liteHits = 0;
+let firstOnly = 0, removes = 0, crashes = 0, skipped = 0, rounds = 0, writes = 0, undos = 0, reads = 0, liteHits = 0;
 const fails = [];
 const by = { kind: 'trainer', id: 'coachX', name: '教練' };
 for (let round = 0; round < ROUNDS && fails.length < 5; round++) {
@@ -187,4 +189,4 @@ for (let round = 0; round < ROUNDS && fails.length < 5; round++) {
   rounds++;
 }
 if (fails.length) { console.log('不同：\n' + fails.join('\n\n')); process.exit(1); }
-console.log(`通過  教練讀寫家人資料：${rounds} 回合、讀 ${reads} 次（列表＋詳細）、教練改 ${writes} 次、復原 ${undos} 次、刪舊紀錄 ${removes} 次，跟原版整份讀寫逐字相同（列表平均每次 ${Math.round(liteHits / Math.max(1, reads))} 筆訓練紀錄；起始資料原版也不收、跳過 ${skipped} 回合；精簡紀錄被換掉改讀完整重做 ${retried} 次；原版遇到壞資料當掉、新版當在同處 ${crashes} 次）`);
+console.log(`通過  教練讀寫家人資料：${rounds} 回合、讀 ${reads} 次（列表＋詳細）、教練改 ${writes} 次、復原 ${undos} 次、刪舊紀錄 ${removes} 次（詳細頁只讀一次就夠的 ${firstOnly} 次），跟原版整份讀寫逐字相同（列表平均每次 ${Math.round(liteHits / Math.max(1, reads))} 筆訓練紀錄；起始資料原版也不收、跳過 ${skipped} 回合；精簡紀錄被換掉改讀完整重做 ${retried} 次；原版遇到壞資料當掉、新版當在同處 ${crashes} 次）`);

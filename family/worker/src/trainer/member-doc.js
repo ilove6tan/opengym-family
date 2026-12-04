@@ -142,6 +142,12 @@ export function pageKeys(S, { before = null, limit = 20 } = {}) {
   return all.slice(0, Math.max(1, Math.min(100, limit))).map(w => String(DEL_LISTS.workouts(w)));
 }
 
+/** 詳細頁這一頁要列的紀錄裡，還是精簡內容的那幾筆（空的就不用讀第二次） */
+export function missingKeys(S, opts) {
+  const want = new Set(pageKeys(S, opts));
+  return (Array.isArray(S.workouts) ? S.workouts : []).filter(w => isLite(w) && want.has(String(DEL_LISTS.workouts(w)))).map(w => String(DEL_LISTS.workouts(w)));
+}
+
 /* ---------- D1 版的讀寫入口（接口用；上面的純函式在 test/member-doc.mjs 跟原版比過） ---------- */
 
 /** 原版 state.read：沒有資料回 null。fullSince、fullKeys 見 loadRows */
@@ -154,7 +160,9 @@ export async function readDetail(db, uid, { today, before = null, limit = 20 } =
   const fullSince = fullSinceOf(today);
   const first = await readFor(db, uid, { fullSince });
   if (!first) return null;
-  return readFor(db, uid, { fullSince, fullKeys: pageKeys(first, { before, limit }) });
+  // 這一頁的紀錄第一次就讀到完整內容（通常是最近的，都在 245 天內）就不用再讀一次
+  const keys = missingKeys(first, { before, limit });
+  return keys.length ? readFor(db, uid, { fullSince, fullKeys: keys }) : first;
 }
 
 /**
