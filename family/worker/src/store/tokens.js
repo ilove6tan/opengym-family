@@ -30,10 +30,11 @@ export async function loadTokens(db, where, ...binds) {
       for (const [id, x] of now) {
         const text = JSON.stringify(x);
         if (was.get(id) === text) continue;
-        out.push(db.prepare(
-          `INSERT INTO api_tokens (id, user_id, hash, exp, data) VALUES (?1, ?2, ?3, ?4, ?5)
-           ON CONFLICT(id) DO UPDATE SET user_id = excluded.user_id, hash = excluded.hash, exp = excluded.exp, data = excluded.data`)
-          .bind(id, x.userId, x.h, x.exp || null, text));
+        // 讀的時候就在的：只更新，不新增。中間被別人收回（刪掉）就讓它維持刪掉，不會被換新卡寫回來「復活」
+        // （原版一次只處理一個請求不會撞；第二個 AI 挑錯 12-04 抓到）
+        out.push(was.has(id)
+          ? db.prepare('UPDATE api_tokens SET user_id = ?2, hash = ?3, exp = ?4, data = ?5 WHERE id = ?1').bind(id, x.userId, x.h, x.exp || null, text)
+          : db.prepare('INSERT INTO api_tokens (id, user_id, hash, exp, data) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, x.userId, x.h, x.exp || null, text));
       }
       return out;
     },

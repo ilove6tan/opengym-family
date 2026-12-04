@@ -37,8 +37,18 @@ async function readForm(req) {
 async function fetchDoc(url) {
   const res = await fetch(url, { headers: { Accept: 'application/json', 'User-Agent': 'openGym' }, redirect: 'manual', signal: AbortSignal.timeout(5000) });
   if (res.status !== 200) throw new Error('HTTP ' + res.status);
-  const buf = await res.arrayBuffer();
-  if (buf.byteLength > 5120) throw new Error('larger than 5 KB');
+  // 邊收邊數，超過 5 KB 立刻停（原版一樣切斷；整包收完才看會被很大的回應吃掉記憶體）
+  const reader = res.body.getReader(), parts = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > 5120) { reader.cancel().catch(() => {}); throw new Error('larger than 5 KB'); }
+    parts.push(value);
+  }
+  const buf = new Uint8Array(size); let at = 0;
+  for (const p of parts) { buf.set(p, at); at += p.byteLength; }
   try { return JSON.parse(new TextDecoder().decode(buf)); } catch { throw new Error('not JSON'); }
 }
 

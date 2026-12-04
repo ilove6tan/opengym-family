@@ -247,7 +247,9 @@ for (let round = 0; round < ROUNDS && fails.length < 5; round++) {
     refTick(refUsers, states, subs, presence, refSent);
     if (clock % MIN === 0) {
       // 每分鐘同時跑兩次（排程重試剛好跟下一次撞在一起）：兩次都先讀到「還沒寄」，只能靠寫入那一步擋下第二封（A4）
-      const once = () => runTick({ DB: db }, { runUser: async uid => { boxCalls++; for (const s of await userTick(db, cfg, uid, { send: () => {} })) ourSent.push({ uid, ...s, at: clock }); } });
+      // runUser 照正式環境回傳判斷結果（盒子回寄出幾則），排程才會記「不用寄」的記號、下一分鐘跳過（D31）
+      // 不回傳的話跳過那條路完全沒被測到（12-04 第二個 AI 挑錯後發現）
+      const once = () => runTick({ DB: db }, { runUser: async uid => { boxCalls++; const out = await userTick(db, cfg, uid, { send: () => {} }); for (const s of out) ourSent.push({ uid, ...s, at: clock }); return out.failed ? -1 : out.length; } });
       await Promise.all([once(), once()]);
     }
   }

@@ -22,7 +22,8 @@ export class PushBox {
   /** 每分鐘巡一次叫進來：這個人的提醒 */
   async tick(uid) {
     const cfg = configOf(this.env);
-    return (await userTick(this.env.DB, cfg, uid, { send: (u, p) => sendPush(this.env.DB, cfg, u, p, undefined, this.opts()) })).length;
+    const out = await userTick(this.env.DB, cfg, uid, { send: (u, p) => sendPush(this.env.DB, cfg, u, p, undefined, this.opts()) });
+    return out.failed ? -1 : out.length;   // -1：判斷途中出錯，排程不記「不用寄」
   }
   // 檢查用：env.PUSH_FETCH 換成假的推播服務（正式環境沒有這個設定）
   opts() { return typeof this.env.PUSH_FETCH === 'function' ? { fetchFn: this.env.PUSH_FETCH } : {}; }

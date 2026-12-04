@@ -138,6 +138,8 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
   } catch (e) {
     // 一個人的資料壞了只影響他自己（原版也是記一行、跳過）
     console.error('reminder tick', uid, e);
+    // 標記出過錯：runTick 不記「不用寄」，下一分鐘照樣重判（原版每 10 秒重判，暫時性錯誤下一輪就補寄）
+    out.failed = true;
   }
   return out;
 }
@@ -178,8 +180,9 @@ export async function runTick(env, { runUser = uid => boxOfLazy(env, uid).tick(u
   const quiet = [];
   results.forEach((r, i) => {
     if (r.status === 'rejected') return console.error('reminder tick', due[i], r.reason);
-    // 判斷完一封都沒寄：記下這次的記號（寄了的話「今天寄過了」已經改了，記號自然會不同）
-    const sent = Array.isArray(r.value) ? r.value.length : r.value;
+    // 判斷完一封都沒寄、也沒出錯：記下這次的記號（寄了的話「今天寄過了」已經改了，記號自然會不同）
+    // 出錯時盒子回 -1、直接呼叫時清單帶 failed：都不記，下一分鐘重判
+    const sent = Array.isArray(r.value) ? (r.value.failed ? -1 : r.value.length) : r.value;
     if (sent === 0) quiet.push(db.prepare("UPDATE users SET data = json_set(data, '$.tickQuiet', ?2) WHERE id = ?1").bind(due[i], marks.get(due[i])));
   });
   if (quiet.length) await db.batch(quiet);
