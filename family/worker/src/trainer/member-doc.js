@@ -184,12 +184,15 @@ export async function readForReminder(db, uid, fields = REMINDER_FIELDS) {
   ]);
   if (!m.results[0]) return null;
   const keys = JSON.parse(m.results[0].keys);
-  const S = buildState({ keys: keys.filter(k => k !== 'workouts' && k !== 'edited' && k !== 'deleted') }, rs.results).S;
   const w = ws.results[0];
-  if (keys.includes('workouts')) {
+  // 訓練紀錄沒辦法一筆一列存（有兩筆編號相同、或混了不是物件的項目，sync-rows.js splittable）時，
+  // 整份放在最上層那一列（上面那句已經讀到）：沒有順序列就照一般欄位拼回去
+  const whole = w.want === null;
+  const S = buildState({ keys: keys.filter(k => (whole || k !== 'workouts') && k !== 'edited' && k !== 'deleted') }, rs.results).S;
+  if (keys.includes('workouts') && !whole) {
     // 順序列裡有、資料列找不到：原版拼的時候會丟錯（這個人這一分鐘跳過），這裡一樣
     if (w.want !== null && w.n !== w.want) throw new Error(`missing row workouts (${w.n}/${w.want})`);
-    S.workouts = w.want === null ? undefined : JSON.parse(w.list);
+    S.workouts = JSON.parse(w.list);
     if (Array.isArray(S.workouts)) for (const x of S.workouts) freeze(x);
   }
   return S;

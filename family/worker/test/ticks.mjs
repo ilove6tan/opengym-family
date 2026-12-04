@@ -131,6 +131,8 @@ function makePerson(start) {
     const t = start - 10 * 3600000, rid = pick(ids);
     S.workouts.push(strip({ ...clone(w0), id: 'y' + Math.floor(rnd() * 1e6), d: iso(t), start: t, end: t + 3600000, routineId: rid, name: S.routines.find(r => r.id === rid).name, ...idsOf(rid, ids, S.routines) }));
   }
+  // 一成的人有兩筆編號相同的紀錄（匯入、舊版）：訓練紀錄整份存在一列，不是一筆一列（第二個 AI 挑出的情況）
+  if (chance(0.1) && S.workouts.length) { const dupe = clone(pick(S.workouts)); dupe.d = iso(start - DAY); S.workouts.push(dupe); }
   if (chance(0.3)) S.wrapped = { phone: pick([2026, 2025]) };
   if (chance(0.15)) S.wrappedNotify = false;
   if (chance(0.1)) S.modules = { motivation: false };

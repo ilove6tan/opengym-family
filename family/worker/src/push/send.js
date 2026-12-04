@@ -27,7 +27,8 @@ export async function sendPush(db, cfg, userId, payload, deviceId, { fetchFn = f
       if (bad) { console.error('push endpoint refused', userId, bad); drop.push(sub.endpoint); continue; }
       try {
         const { url, init } = await buildPushRequest(sub, body, cfg.VAPID);
-        const res = await fetchFn(url, { ...init, signal: AbortSignal.timeout(PUSH_TIMEOUT_MS) });
+        // 不跟著轉址：原版 web-push 用 https.request，3xx 算寄失敗；跟著轉的話新網址沒經過上面的位址檢查
+        const res = await fetchFn(url, { ...init, redirect: 'manual', signal: AbortSignal.timeout(PUSH_TIMEOUT_MS) });
         // 原版 web-push：2xx 以外都算失敗
         if (res.status < 200 || res.status > 299) {
           const text = await res.text().catch(() => '');

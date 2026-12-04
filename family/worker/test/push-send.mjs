@@ -59,6 +59,10 @@ check('404、410 刪掉；500 留著（原版只刪 404／410／403）', JSON.st
 r = await sendPush(db, cfg, 'u1', payload, undefined, { fetchFn: service({ 'https://fcm.googleapis.com/pc': 403 }) });
 check('403（不認我們的簽章）也刪', !(await subsOf(db, 'u1')).some(s => s.endpoint.includes('/pc')));
 check('別人的訂閱沒被動到', (await subsOf(db, 'u2')).length === 1);
+// 轉址：原版不跟著轉（算失敗、訂閱留著）；我們要叫 fetch 不要跟
+const seen = [];
+r = await sendPush(db, cfg, 'u1', payload, undefined, { fetchFn: async (url, init) => { seen.push(init.redirect); return new Response('', { status: 307, headers: { location: 'https://10.0.0.9/x' } }); } });
+check('推播服務回轉址：不跟著轉、不算寄出、訂閱留著（原版 https.request 一樣）', seen.every(x => x === 'manual') && seen.length > 0 && r.sent === 0 && (await subsOf(db, 'u1')).length === 1, JSON.stringify(seen));
 r = await sendPush(db, cfg, 'u1', payload, undefined, { fetchFn: async () => { throw new Error('連不上'); } });
 check('連不上：不丟錯、訂閱留著（原版只記一行）', r.sent === 0 && (await subsOf(db, 'u1')).length === 1);
 got.length = 0;
