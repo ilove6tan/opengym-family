@@ -69,6 +69,11 @@ if (mode === 'prep') {
 } else {
   const st = JSON.parse(fs.readFileSync(STATE, 'utf8'));
   Object.assign(jar, st.jar);
+  // 訂閱指回測試站自己，Cloudflare 偶爾回 404 被當成失效刪掉：每次跑之前補回來
+  for (const who of WHO) {
+    const ua = crypto.createECDH('prime256v1'); ua.generateKeys();
+    await call(who, 'POST', '/api/push/subscribe', { subscription: { endpoint: BASE + '/api/push/test?who=' + who, keys: { p256dh: ua.getPublicKey().toString('base64url'), auth: crypto.randomBytes(16).toString('base64url') } }, deviceId: 'trial-' + who + '-dev' });
+  }
   const M = Number(process.env.MINUTES) || 8;
   for (let m = 0; m < M; m++) {
     // 等到下一分鐘的第 50 秒才改設定：排程在整分鐘跑，改成「下一分鐘」的時間
@@ -76,12 +81,18 @@ if (mode === 'prep') {
     await new Promise(r => setTimeout(r, Math.max(0, next - 10000 - Date.now())));
     const tz = ZONES[m % 2];
     for (const who of WHO) {
-      const prev = st.docs[who], S = structuredClone(prev);
-      S.reminder = { on: true, time: localHHMM(tz, next), tz, nudge: false };
-      const r = await call(who, 'PUT', '/api/data', { baseRev: st.revs[who], stamped: true, ...diffRows(docToRows(prev), docToRows(S)) });
+      const put = async () => {
+        const prev = st.docs[who], S = structuredClone(prev);
+        S.reminder = { on: true, time: localHHMM(tz, next), tz, nudge: false };
+        return [S, await call(who, 'PUT', '/api/data', { baseRev: st.revs[who], stamped: true, ...diffRows(docToRows(prev), docToRows(S)) })];
+      };
+      let [S, r] = await put();
+      // 版本號對不上（上一次跑的沒存回檔案）：重抓伺服器那份再改一次
+      if (r.status === 409) { const cur = (await call(who, 'GET', '/api/data')).body; st.docs[who] = cur.state; st.revs[who] = cur.rev; [S, r] = await put(); }
       if (r.status !== 200) throw new Error('改提醒失敗 ' + r.status + ' ' + JSON.stringify(r.body).slice(0, 200));
       st.docs[who] = S; st.revs[who] = r.body.rev;
     }
+    fs.writeFileSync(STATE, JSON.stringify(st));
     await new Promise(r => setTimeout(r, Math.max(0, next + 15000 - Date.now())));
     await call('u1', 'POST', '/api/push/rest-timer', { seconds: 2, deviceId: 'trial-u1-dev', next: '深蹲 80 kg × 8' });
     await call('u2', 'POST', '/api/push/test', {});

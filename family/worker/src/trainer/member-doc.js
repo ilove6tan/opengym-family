@@ -164,21 +164,34 @@ export async function readFor(db, uid, opts = {}) {
  */
 export const REMINDER_FIELDS = ['d', 'start', 'routineId', 'routineIds', 'name', 'media'];
 export async function readForReminder(db, uid, fields = REMINDER_FIELDS) {
-  const [m, rs] = await db.batch([
+  // 每一格照原本的型別放回去（json_each 的 true／false 會變 1／0，物件、陣列要再包 json()）
+  const pick = `(SELECT json_group_object(key, CASE type WHEN 'true' THEN json('true') WHEN 'false' THEN json('false') WHEN 'null' THEN json('null')
+                  WHEN 'object' THEN json(value) WHEN 'array' THEN json(value) ELSE value END)
+                FROM json_each(r.lite) WHERE key IN (SELECT value FROM json_each(?2)))`;
+  const [m, rs, ws] = await db.batch([
     db.prepare('SELECT keys FROM docs WHERE user_id = ?').bind(uid),
-    // 每一格照原本的型別放回去（json_each 的 true／false 會變 1／0，物件、陣列要再包 json()）
+    // 訓練紀錄以外的列照常讀；同步記帳的 edited、deleted 不讀（每筆紀錄一項、會一直變大，原版判斷程式完全沒用到）
+    db.prepare(`SELECT p, k, h, NULL AS lite, data FROM doc_rows WHERE user_id = ?1 AND gone = 0 AND p <> 'workouts' AND NOT (p = '${ORDER}' AND k = 'workouts')
+                  AND NOT (p = '${TOP}' AND k IN ('edited', 'deleted'))`).bind(uid),
+    // 訓練紀錄：照順序列的順序，在資料庫裡串成一整串（程式只解析一次，不用一筆一筆拼）
     db.prepare(
-      `SELECT p, k, h, NULL AS lite,
-         CASE WHEN p = 'workouts' AND lite IS NOT NULL THEN
-           (SELECT json_group_object(key, CASE type WHEN 'true' THEN json('true') WHEN 'false' THEN json('false') WHEN 'null' THEN json('null')
-                                                    WHEN 'object' THEN json(value) WHEN 'array' THEN json(value) ELSE value END)
-              FROM json_each(lite) WHERE key IN (SELECT value FROM json_each(?2)))
-         ELSE data END AS data
-       FROM doc_rows WHERE user_id = ?1 AND gone = 0`).bind(uid, JSON.stringify(fields)),
+      `SELECT json_group_array(json(CASE WHEN r.lite IS NOT NULL THEN ${pick} ELSE r.data END)) AS list, COUNT(*) AS n,
+              (SELECT json_array_length(data) FROM doc_rows WHERE user_id = ?1 AND p = '${ORDER}' AND k = 'workouts' AND gone = 0) AS want
+         FROM (SELECT r.lite, r.data FROM doc_rows o0, json_each(o0.data) o
+                 JOIN doc_rows r ON r.user_id = ?1 AND r.p = 'workouts' AND r.k = o.value AND r.gone = 0
+                WHERE o0.user_id = ?1 AND o0.p = '${ORDER}' AND o0.k = 'workouts' AND o0.gone = 0
+                ORDER BY o.key) r`).bind(uid, JSON.stringify(fields)),
   ]);
   if (!m.results[0]) return null;
-  const S = buildState({ keys: JSON.parse(m.results[0].keys) }, rs.results).S;
-  if (Array.isArray(S?.workouts)) for (const w of S.workouts) freeze(w);
+  const keys = JSON.parse(m.results[0].keys);
+  const S = buildState({ keys: keys.filter(k => k !== 'workouts' && k !== 'edited' && k !== 'deleted') }, rs.results).S;
+  const w = ws.results[0];
+  if (keys.includes('workouts')) {
+    // 順序列裡有、資料列找不到：原版拼的時候會丟錯（這個人這一分鐘跳過），這裡一樣
+    if (w.want !== null && w.n !== w.want) throw new Error(`missing row workouts (${w.n}/${w.want})`);
+    S.workouts = w.want === null ? undefined : JSON.parse(w.list);
+    if (Array.isArray(S.workouts)) for (const x of S.workouts) freeze(x);
+  }
   return S;
 }
 /** 家人詳細頁：先讀最近 245 天，再補這一頁會列出的紀錄 */
