@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import worker from '../src/index.js';
 import { FakePasskey } from './fake-passkey.mjs';
+import { docToRows, diffRows } from '../../shared/sync-rows.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 let sqlite;
@@ -41,7 +42,7 @@ const DB = {
   },
 };
 const ORIGIN = 'http://localhost:8787';
-const env = { DB, ORIGIN, RP_ID: 'localhost', INVITE_ONLY: '0', FIRST_USER_ADMIN: '1', ALLOW_GUEST: '0', DEFAULT_LANG: 'zh-TW', SESSION_SECRET: 'x'.repeat(64) };
+const env = { DB, ORIGIN, RP_ID: 'localhost', INVITE_ONLY: '0', FIRST_USER_ADMIN: '1', ALLOW_GUEST: '0', DEFAULT_LANG: 'zh-TW', TRAINERS: 'on', SESSION_SECRET: 'x'.repeat(64) };
 
 let jar, keys, ipN;
 function fresh() {
@@ -170,6 +171,50 @@ fresh();
   const r = await call('m', 'POST', '/api/admin/user/recovery', { id: u });
   const links = one('SELECT COUNT(*) AS n FROM device_links WHERE user_id = ?', u).n;
   check('9 發找回碼和對方被升成管理員同時，不發碼', r.status === 409 && links === 0, `狀態碼 ${r.status}，${links} 張碼`);
+}
+
+// ---------- 第 4 段（第二個 AI 挑錯 2026-12-04）：教練建議、教練改資料 ----------
+// 準備：c 當教練，d 連線（課表直接改、體重只能提建議），d 收件匣有一則體重建議
+async function coachSetup() {
+  fresh();
+  const c = await reg('c', 'C'); const d = await reg('d', 'D');
+  const fixture = JSON.parse(fs.readFileSync(path.join(HERE, '../../baseline/fixtures/charlie_after_first_workout.json'), 'utf8')).state;
+  await call('d', 'PUT', '/api/data', { baseRev: 0, stamped: true, ...diffRows({ keys: [], rows: new Map() }, docToRows(fixture)) });
+  await call('c', 'POST', '/api/admin/user/trainer', { id: c, free: true });
+  const code = (await call('c', 'POST', '/api/trainer/codes', {})).body.code;
+  const sh = (await call('d', 'GET', '/api/sharing')).body;
+  const cn = await call('d', 'POST', '/api/sharing/connect', { code, consent: { v: sh.consent.v, hash: sh.consent.hash }, scopes: { ...sh.defaults, bodyweight: 'suggest' } });
+  await call('c', 'POST', '/api/trainer/requests/answer', { id: cn.body.id, accept: true });
+  const sg = await call('c', 'POST', '/api/trainer/ops', { memberId: d, ops: [{ op: 'bodyweight.put', d: '2026-12-01', w: 70.1 }] });
+  return { c, d, sid: sg.body.suggestionId };
+}
+const bwCount = d => (one("SELECT COUNT(*) AS n FROM doc_rows WHERE user_id = ? AND p = 'bodyweight' AND gone = 0 AND data LIKE '%70.1%'", d).n);
+const statusOf = (d, id) => one("SELECT json_extract(data, '$.status') AS s FROM share_inbox WHERE member_id = ? AND json_extract(data, '$.id') = ?", d, id)?.s;
+// 10. 家人按接受，套用前另一支手機已經接受了同一則 → 這邊不能再套用一次
+{
+  const { d, sid } = await coachSetup();
+  cut = { match: /json_extract\(data, '\$\.id'\) = \?2 AND json_extract\(data, '\$\.status'\) = 'open'/, then: () => sqlite.prepare("UPDATE share_inbox SET data = json_set(data, '$.status', 'accepted') WHERE json_extract(data, '$.id') = ?").run(sid) };
+  const r = await call('d', 'POST', '/api/sharing/inbox/answer', { id: sid, accept: true });
+  const n = bwCount(d), undos = one('SELECT COUNT(*) AS n FROM share_undo WHERE member_id = ?', d).n;
+  check('10 兩支手機同時接受同一則建議，只套用一次', r.status === 410 && n === 0 && undos === 0, `狀態碼 ${r.status}，體重 ${n} 筆，復原紀錄 ${undos} 筆`);
+}
+// 11. 「標成看過」讀到還開著、寫回前那則已被接受 → 不能把狀態蓋回開著
+{
+  const { d, sid } = await coachSetup();
+  cut = { match: /WHERE seq = \?1 AND json_extract\(data, '\$\.status'\) IS \?2/, then: () => sqlite.prepare("UPDATE share_inbox SET data = json_set(data, '$.status', 'accepted') WHERE json_extract(data, '$.id') = ?").run(sid) };
+  await call('d', 'POST', '/api/sharing/inbox/seen', {});
+  const st = statusOf(d, sid);
+  check('11 標成看過和接受同時，狀態還是已接受', st === 'accepted', `狀態 ${st}`);
+}
+// 12. 教練直接改課表，寫入那一批失敗（可復原紀錄寫不進去）→ 家人資料也不能被改
+{
+  const { c, d } = await coachSetup();
+  const rev0 = one('SELECT rev FROM docs WHERE user_id = ?', d).rev;
+  cut = { match: /INSERT INTO share_undo/, then: () => sqlite.exec('DROP TABLE share_undo') };
+  let r; try { r = await call('c', 'POST', '/api/trainer/ops', { memberId: d, ops: [{ op: 'routine.put', routine: { name: '新課表', ex: [{ id: '0043', sets: 3, reps: 8 }] } }] }); } catch (e) { r = { status: 'thrown' }; }
+  const rev1 = one('SELECT rev FROM docs WHERE user_id = ?', d).rev;
+  const added = one("SELECT COUNT(*) AS n FROM doc_rows WHERE user_id = ? AND data LIKE '%新課表%'", d).n;
+  check('12 教練改課表時紀錄寫不進去，家人資料也沒被改', rev1 === rev0 && added === 0, `狀態 ${r.status}，版本 ${rev0}→${rev1}，新課表 ${added} 列`);
 }
 
 const bad = results.filter(r => !r.ok);

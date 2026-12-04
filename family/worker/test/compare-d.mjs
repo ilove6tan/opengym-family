@@ -20,28 +20,39 @@ const BASE = `http://localhost:${PORT}`;
 const wrangler = path.join(WORKER, 'node_modules/.bin/wrangler');
 const PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-d-'));
 const only = process.argv[2] || '';
+// SHIFT_DAYS：假裝晚幾天跑（劇本的日期和送給伺服器的「今天」一起往後移），用來找哪些欄位跟星期幾有關
+// 只能移 1 天（伺服器只收跟它差一天半以內的「今天」）；伺服器自己蓋的日期（看過紀錄的日子、最近重量的日期）不會跟著移，那幾處會差一天，正常跑不會
+const SHIFT = Number(process.env.SHIFT_DAYS) || 0;
+if (SHIFT) { const real = Date.now; Date.now = () => real() + SHIFT * 86400000; }
 
 // 刻意跟原版不同：步驟 → 為什麼（差異還是會印出來，只是不算失敗）
 const EXPECTED = {
   'D84': 'D22 不做健身房：/api/sharing/leave 沒有這個接口',
 };
 
-let pass = 0, fail = 0, skipped = 0, d24steps = 0;
+let pass = 0, fail = 0, skipped = 0, d24steps = 0, weekdaySkipped = 0;
 const check = (name, ok, why = '') => { ok ? pass++ : fail++; if (!ok || process.env.VERBOSE) console.log(`${ok ? '通過' : '失敗'}  ${name}${ok ? '' : '\n      ' + why}`); };
 
 // 把會變的值換成代號：同一側第一次看到的編號叫 #1、第二個叫 #2……；時間一律叫「時間」
-function normalizer() {
+function normalizer(today) {
+  const T = Date.parse(today + 'T00:00:00Z');
+  const relDate = d => `今天${Math.round((Date.parse(d + 'T00:00:00Z') - T) / 86400000)}`;
   const seen = new Map();
   const tag = v => { if (!seen.has(v)) seen.set(v, `#${seen.size + 1}`); return seen.get(v); };
   const ID = /^([a-z]{1,2}_[A-Za-z0-9_-]{6,}|[A-Za-z0-9_-]{16}|TR-[A-Z0-9]{5}-[A-Z0-9]{5}|[0-9a-f]{16})$/;
   const walk = (x, k) => {
     if (Array.isArray(x)) return x.map(y => walk(y, k));
     // 欄位名稱裡的編號也換（被刪的課表 deleted.routines.<編號>、復原指紋 routines|<編號>）
-    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, v]) => [kk.split('|').map(p => (ID.test(p) && !/^\d+$/.test(p) ? tag(p) : p)).join('|'), walk(v, kk)]));
+    if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, v]) => [kk.split('|').map(p => (ID.test(p) && !/^\d+$/.test(p) ? tag(p) : today && /^\d{4}-\d{2}-\d{2}$/.test(p) ? relDate(p) : p)).join('|'), walk(v, kk)]));
     if (typeof x === 'number' && x > 1e12 && x < 1e13) return '時間';
     if (typeof x === 'string') {
       if (ID.test(x) && !/^\d+$/.test(x)) return tag(x);
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(x)) return '時間';
+      // 只有日期的（今天、上次訓練、每週起始日）換成「今天往前幾天」，哪天跑都一樣
+      const rel = d => `今天${Math.round((Date.parse(d + 'T00:00:00Z') - T) / 86400000)}`;
+      if (today && /^\d{4}-\d{2}-\d{2}$/.test(x)) return rel(x);
+      // 句子裡夾的日期（分享紀錄「bodyweight.put 2026-12-04」）也換
+      if (today && /\d{4}-\d{2}-\d{2}/.test(x)) return x.replace(/\d{4}-\d{2}-\d{2}/g, rel);
       if (/^https?:\/\/localhost:\d+/.test(x)) return x.replace(/^https?:\/\/localhost:\d+/, '伺服器').replace(/code=[^&]+/, m => 'code=' + tag(decodeURIComponent(m.slice(5))));
       if (k === 'retryAfter') return '秒';
     }
@@ -85,7 +96,11 @@ try {
   };
   const { log, ids, raw } = await scenarioD({ base: BASE, rp: { rpId: 'localhost', origin: BASE }, pushState, state: fixture.state });
   const rec = JSON.parse(fs.readFileSync(path.join(REC, 'phase-d.json'), 'utf8'));
-  const nb = normalizer(), ng = normalizer();
+  const todayOfLog = l => l.find(x => x.step.startsWith('D31'))?.res.body?.today;
+  const recToday = todayOfLog(rec), myToday = todayOfLog(log);
+  const nb = normalizer(recToday), ng = normalizer(myToday);
+  const sameWeekday = new Date(recToday + 'T00:00:00Z').getUTCDay() === new Date(myToday + 'T00:00:00Z').getUTCDay();
+  console.log(`標準答案錄於 ${recToday}，這次「今天」是 ${myToday}${sameWeekday ? '（同一個星期幾，全部比）' : '（星期幾不同）'}`);
   const mine = Object.fromEntries(log.map(x => [x.step, x]));
   for (const b of rec) {
     const g = mine[b.step];
@@ -94,8 +109,14 @@ try {
     if (!g) { check(b.step, false, '改寫版沒跑到這一步'); continue; }
     // D24：家人版預設課表「直接改」。用預設值連線的人（女朋友）連線範圍也跟著不同，這種差異逐行認出來算刻意不同
     const all = diff(A, B);
-    const d24 = all.filter(l => /plans 原版 "suggest"，改寫版 "apply"$/.test(l));
-    const d = all.filter(l => !d24.includes(l));
+    // 只放過兩種：同意書預設值本身（defaults.plans），和女朋友用預設值連線的那兩步（D79、D81）裡她那條連線的課表等級
+    const gfSteps = /^D(79|81) /.test(b.step);
+    const d24 = all.filter(l => /plans 原版 "suggest"，改寫版 "apply"$/.test(l) && (/\.defaults\.plans /.test(l) || gfSteps));
+    // 星期幾不同時，跟星期幾有關的欄位（連續週數、本週次數、錯過的日子、每週訓練量的週起始日）不比：
+    // 它們是原版 projections.js 算的，test/member-doc.mjs 每次用隨機資料跟原版算法逐字比過
+    const wk = sameWeekday ? [] : all.filter(l => /\.(summary|metrics)\.(streak|week\.|stats\.weeks|flags(\[\d+\])?(\.(n|days))?)/.test(l));
+    if (wk.length) { weekdaySkipped += wk.length; }
+    const d = all.filter(l => !d24.includes(l) && !wk.includes(l));
     if (d24.length) console.log(`刻意不同  ${b.step}：D24 預設課表直接改（${d24.length} 處）`);
     const key = b.step.split(' ')[0];
     if (EXPECTED[key]) { skipped++; console.log(`刻意不同  ${b.step}：${EXPECTED[key]}${d.length ? '\n      ' + d.join('\n      ') : '（這次沒差）'}`); continue; }
@@ -129,5 +150,6 @@ try {
   if (dev.exitCode === null) { const done = new Promise(r => dev.once('exit', r)); dev.kill('SIGTERM'); await done; }
   fs.rmSync(PERSIST, { recursive: true, force: true });
 }
+if (weekdaySkipped) console.log(`星期幾不同，略過跟星期幾有關的欄位 ${weekdaySkipped} 處`);
 console.log(`第 4 段對照組共 ${pass + fail + skipped} 步，通過 ${pass}（其中 ${d24steps} 步只差 D24 預設課表），失敗 ${fail}，不比的 ${skipped}`);
 process.exit(fail ? 1 : 0);

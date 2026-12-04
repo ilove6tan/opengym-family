@@ -28,17 +28,19 @@ export function createShareStore(db, { maxEntries = 5000, keepDays = 365, undoDa
     ];
   }
   const write = (uid, stmts, t) => db.batch([...stmts, ...prune(uid, t)]);
+  // 原版 append 的一筆、addUndo 的一筆（編號、時間在這裡定）
+  const entryOf = ({ ev, actor, peer, cat, grantId, msg }) => ({ id: rid('l_', 6), at: now(), ev,
+    ...(actor ? { actor: actorOf(actor) } : {}), ...(peer ? { peer: actorOf(peer) } : {}), ...(cat ? { cat } : {}), ...(grantId ? { grantId } : {}),
+    ...(msg ? { msg: String(msg).slice(0, 200) } : {}) });
+  const undoOf = rec => ({ id: rid('u_', 8), at: now(), ...rec });
   const rowsOf = async (table, uid) => (await db.prepare(`SELECT seq, data FROM ${table} WHERE member_id = ? ORDER BY seq`).bind(uid).all()).results
     .map(r => ({ seq: r.seq, v: JSON.parse(r.data) }));
 
   return {
     /** 原版 append：加一筆事件 */
-    async append(uid, { ev, actor, peer, cat, grantId, msg }) {
-      const t = now();
-      const entry = { id: rid('l_', 6), at: t, ev,
-        ...(actor ? { actor: actorOf(actor) } : {}), ...(peer ? { peer: actorOf(peer) } : {}), ...(cat ? { cat } : {}), ...(grantId ? { grantId } : {}),
-        ...(msg ? { msg: String(msg).slice(0, 200) } : {}) };
-      await write(uid, [db.prepare('INSERT INTO share_log (member_id, at, data) VALUES (?, ?, ?)').bind(uid, t, JSON.stringify(entry))], t);
+    async append(uid, ev) {
+      const entry = entryOf(ev);
+      await write(uid, [db.prepare('INSERT INTO share_log (member_id, at, data) VALUES (?, ?, ?)').bind(uid, entry.at, JSON.stringify(entry))], entry.at);
       return entry;
     },
     /** 原版 noteAccess：看了一類資料，算進「今天這個人看這一類」那一筆（找最後一筆，原版 findLast） */
@@ -76,19 +78,54 @@ export function createShareStore(db, { maxEntries = 5000, keepDays = 365, undoDa
       return row;
     },
     /** 原版 updateInbox：match 挑中的項目套上 patch（物件或函式），回傳挑中的；有挑中才寫 */
+    // 只改 patch 裡的欄位（json_set），而且那筆的狀態還是讀到時的狀態才改：同時有「標成看過」和「接受」時，
+    // 看過那邊不會把狀態蓋回「開著」；已經被接受的建議也不會被「連線結束」改成過期（第二個 AI 挑錯 2026-12-04）
     async updateInbox(uid, match, patch) {
       const rows = await rowsOf('share_inbox', uid);
       const hit = rows.filter(r => match(r.v));
-      for (const r of hit) Object.assign(r.v, typeof patch === 'function' ? patch(r.v) : patch);
-      if (hit.length) await write(uid, hit.map(r => db.prepare('UPDATE share_inbox SET data = ? WHERE seq = ?').bind(JSON.stringify(r.v), r.seq)), now());
+      const stmts = [];
+      for (const r of hit) {
+        const p = typeof patch === 'function' ? patch(r.v) : patch;
+        const was = r.v.status ?? null;
+        Object.assign(r.v, p);
+        const keys = Object.keys(p);
+        if (!keys.length) continue;
+        stmts.push(db.prepare(`UPDATE share_inbox SET data = json_set(data${keys.map((_, i) => `, '$.' || ?${i * 2 + 3}, json(?${i * 2 + 4})`).join('')})
+          WHERE seq = ?1 AND json_extract(data, '$.status') IS ?2`).bind(r.seq, was, ...keys.flatMap(k => [k, JSON.stringify(p[k])])));
+      }
+      if (stmts.length) await write(uid, stmts, now());
       return hit.map(r => r.v);
+    },
+    /** 搶下之後做事失敗：放回搶之前的樣子（原版失敗時這則根本沒被改） */
+    async unclaimInbox(uid, id, before) {
+      await db.prepare(`UPDATE share_inbox SET data = json_set(json_remove(data, '$.answeredAt'), '$.status', 'open', '$.seen', json(?3))
+        WHERE member_id = ?1 AND json_extract(data, '$.id') = ?2`).bind(uid, id, JSON.stringify(!!before.seen)).run();
+      if (before.answeredAt !== undefined) await db.prepare("UPDATE share_inbox SET data = json_set(data, '$.answeredAt', json(?3)) WHERE member_id = ?1 AND json_extract(data, '$.id') = ?2").bind(uid, id, JSON.stringify(before.answeredAt)).run();
+    },
+    /** 搶下一則還開著的項目：狀態是 open 才改成 patch.status，搶到回 true（兩個請求同時接受同一則建議，只有一個搶得到） */
+    async claimInbox(uid, id, patch) {
+      const keys = Object.keys(patch);
+      const r = await db.prepare(`UPDATE share_inbox SET data = json_set(data${keys.map((_, i) => `, '$.' || ?${i * 2 + 3}, json(?${i * 2 + 4})`).join('')})
+        WHERE member_id = ?1 AND json_extract(data, '$.id') = ?2 AND json_extract(data, '$.status') = 'open'`).bind(uid, id, ...keys.flatMap(k => [k, JSON.stringify(patch[k])])).run();
+      return r.meta.changes === 1;
     },
     async undos(uid) { return (await rowsOf('share_undo', uid)).map(r => r.v); },
     async addUndo(uid, rec) {
-      const t = now();
-      const row = { id: rid('u_', 8), at: t, ...rec };
-      await write(uid, [db.prepare('INSERT INTO share_undo (member_id, at, data) VALUES (?, ?, ?)').bind(uid, t, JSON.stringify(row))], t);
+      const row = undoOf(rec);
+      await write(uid, [db.prepare('INSERT INTO share_undo (member_id, at, data) VALUES (?, ?, ?)').bind(uid, row.at, JSON.stringify(row))], row.at);
       return row;
+    },
+    /* 跟家人資料同一批寫（第二個 AI 挑錯 2026-12-04）：教練改了資料就一定有可復原紀錄和分享紀錄，資料沒寫成兩樣也不留
+       每一句帶「家人資料的寫入編號是這次的 wid」條件，跟 writeDoc 寫每一列的條件一樣 */
+    entryOf, undoOf,
+    guardedStmts(uid, wid, { undo = null, entry = null }) {
+      const g = 'WHERE EXISTS (SELECT 1 FROM docs WHERE user_id = ?1 AND wid = ?4)';
+      const t = (undo || entry).at;
+      return [
+        ...(undo ? [db.prepare(`INSERT INTO share_undo (member_id, at, data) SELECT ?1, ?2, ?3 ${g}`).bind(uid, undo.at, JSON.stringify(undo), wid)] : []),
+        ...(entry ? [db.prepare(`INSERT INTO share_log (member_id, at, data) SELECT ?1, ?2, ?3 ${g}`).bind(uid, entry.at, JSON.stringify(entry), wid)] : []),
+        ...prune(uid, t),
+      ];
     },
     async markUndone(uid, id) {
       const rows = await rowsOf('share_undo', uid);

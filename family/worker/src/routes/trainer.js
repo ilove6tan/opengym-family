@@ -132,19 +132,20 @@ function refuse(t, user, memberId) {
 const editKeys = ops => ops.filter(o => o.op === 'workout.edit').map(o => o.id);
 
 /** 原版 applyFor：改家人資料（走 commitDelta），留下可復原的材料和紀錄 */
+// 可復原紀錄、分享紀錄跟家人資料同一批寫（writeAs 的 extra）：資料改了就一定能復原（D24 直接改的前提），資料沒寫成兩樣也不留
 async function applyFor(ctx, t, member, ops, by, { accepted = false, grantId = null } = {}) {
   const out = await writeAs(ctx.db, member.id, (S, ts) => {
     const r = applyOps(S, ops, { by, t: ts });
-    return { recs: r, fp: fingerprintOf(S, r.flatMap(x => x.touched)) };
-  }, { fullKeys: editKeys(ops) });
-  const cats = [...new Set(out.recs.map(r => r.cat))];
-  const undo = await t.log.addUndo(member.id, {
-    by, grantId, accepted, cats, summary: out.recs.map(r => r.summary),
-    inverse: out.recs.flatMap(r => r.inverse), touched: out.recs.flatMap(r => r.touched), fp: out.fp,
-  });
-  await t.log.append(member.id, { ev: accepted ? 'suggest.accept' : 'trainer.change', actor: accepted ? { kind: 'self', id: member.id, name: member.name } : by,
-    ...(accepted ? { peer: by } : {}), cat: cats[0], msg: summaryLine(out.recs.map(r => r.summary)), undoId: undo.id });
-  return { undo, recs: out.recs };
+    const recs = r, cats = [...new Set(recs.map(x => x.cat))];
+    const undo = t.log.undoOf({
+      by, grantId, accepted, cats, summary: recs.map(x => x.summary),
+      inverse: recs.flatMap(x => x.inverse), touched: recs.flatMap(x => x.touched), fp: fingerprintOf(S, recs.flatMap(x => x.touched)),
+    });
+    const entry = t.log.entryOf({ ev: accepted ? 'suggest.accept' : 'trainer.change', actor: accepted ? { kind: 'self', id: member.id, name: member.name } : by,
+      ...(accepted ? { peer: by } : {}), cat: cats[0], msg: summaryLine(recs.map(x => x.summary)), undoId: undo.id });
+    return { recs, undo, entry };
+  }, { fullKeys: editKeys(ops), extra: (res, wid) => t.log.guardedStmts(member.id, wid, { undo: res.undo, entry: res.entry }) });
+  return { undo: out.undo, recs: out.recs };
 }
 /** 原版 suggest：在複本上先套一次（現在就檢查得出錯），放進家人收件匣 */
 async function suggest(ctx, t, member, ops, by, grantId, message) {
@@ -482,16 +483,25 @@ export const trainerRoutes = {
     if (item.kind === 'notice' || item.kind === 'comment') { await done('read'); return json(200, { ok: true, status: 'read' }); }
     if (item.status !== 'open') return json(410, { error: 'that one is not open any more', code: 'not-open', status: item.status });
     if (item.kind === 'suggest') {
+      // 先搶下這則（還開著才改得動）再做事：兩支手機同時按接受，只有一個會套用（第二個 AI 挑錯 2026-12-04）
+      const taken = () => json(410, { error: 'that one is not open any more', code: 'not-open', status: 'answered' });
+      const claim = status => t.log.claimInbox(user.id, item.id, { status, seen: true, answeredAt: Date.now() });
       const g = t.org.grant(item.grantId);
-      if (!g || g.status !== 'active' || t.pausedWhy(g)) { await done('expired'); return json(410, { error: 'that connection ended, so the suggestion did too', code: 'expired' }); }
+      if (!g || g.status !== 'active' || t.pausedWhy(g)) { await claim('expired'); return json(410, { error: 'that connection ended, so the suggestion did too', code: 'expired' }); }
       if (!yes) {
-        await done('declined');
+        if (!await claim('declined')) return taken();
         await t.log.append(user.id, { ev: 'suggest.decline', actor: { kind: 'self', id: user.id, name: user.name }, peer: item.from });
         return json(200, { ok: true, status: 'declined' });
       }
-      const { undo } = await applyFor(ctx, t, user, item.ops, item.from, { accepted: true, grantId: item.grantId });
-      await done('accepted');
-      return json(200, { ok: true, status: 'accepted', undoId: undo.id });
+      if (!await claim('accepted')) return taken();
+      try {
+        const { undo } = await applyFor(ctx, t, user, item.ops, item.from, { accepted: true, grantId: item.grantId });
+        return json(200, { ok: true, status: 'accepted', undoId: undo.id });
+      } catch (e) {
+        // 套用失敗（例如那份課表已經被刪），放回「開著」讓家人可以再試或拒絕
+        await t.log.unclaimInbox(user.id, item.id, item);
+        throw e;
+      }
     }
     // 「繼續私下連線」的邀請只在健身房有（D22 不做），不會出現
     return json(400, { error: 'cannot answer that', code: 'kind' });

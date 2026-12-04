@@ -52,7 +52,8 @@ export function liteOf(r) {
   return [d, JSON.stringify(o)];
 }
 
-export async function writeDoc(db, uid, oldMeta, writes, now) {
+// extra(wid)：要跟這批一起寫的其他句子（自己帶「寫入編號是這次的 wid」條件），例如教練改資料的可復原紀錄
+export async function writeDoc(db, uid, oldMeta, writes, now, extra = null) {
   const { meta, rows } = writes;
   const stmts = [];
   stmts.push(oldMeta
@@ -68,6 +69,7 @@ export async function writeDoc(db, uid, oldMeta, writes, now) {
          d = excluded.d, lite = excluded.lite`)
       .bind(uid, r.p, r.k, meta.rev, r.text === null ? 1 : 0, r.h, r.stamp, r.text, meta.wid, ...liteOf(r)));
   }
+  if (extra) stmts.push(...extra(meta.wid));
   const res = await db.batch(stmts);
   return res[0].meta.changes === 1;
 }

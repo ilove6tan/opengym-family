@@ -35,7 +35,7 @@ export async function loadRows(db, uid, { fullSince = null, fullKeys = [] } = {}
     db.prepare('SELECT rev, wid, keys FROM docs WHERE user_id = ?').bind(uid),
     db.prepare(
       `SELECT p, k, h, stamp, lite,
-         CASE WHEN p = 'workouts' AND lite IS NOT NULL AND NOT (?2 IS NOT NULL AND d IS NOT NULL AND d >= ?2)
+         CASE WHEN p = 'workouts' AND lite IS NOT NULL AND NOT (?2 IS NOT NULL AND (?2 = '' OR (d IS NOT NULL AND d >= ?2)))
                    AND k NOT IN (SELECT value FROM json_each(?3)) THEN NULL ELSE data END AS data
        FROM doc_rows WHERE user_id = ?1 AND gone = 0`).bind(uid, fullSince, JSON.stringify(fullKeys.map(String))),
   ]);
@@ -170,7 +170,8 @@ export async function readDetail(db, uid, { today, before = null, limit = 20 } =
  * 改完算差異交給 commitDelta（跟手機上傳同一條合併），再用第 2 段的 writeDoc 寫（讀到的版本還在才寫）。
  * 這幾種情況整個重來（最多 4 次）：精簡內容的紀錄被換掉（改讀完整）、中間有手機上傳（衝突）
  */
-export async function writeAs(db, uid, fn, { skipIf = null, fullKeys = [] } = {}) {
+// extra(result, wid)：跟家人資料同一批寫的句子（教練改資料的可復原紀錄、分享紀錄），資料沒寫成它們也不寫
+export async function writeAs(db, uid, fn, { skipIf = null, fullKeys = [], extra = null } = {}) {
   let keys = fullKeys.map(String);
   for (let i = 0; ; i++) {
     const last = i >= 3;
@@ -187,7 +188,7 @@ export async function writeAs(db, uid, fn, { skipIf = null, fullKeys = [] } = {}
     let r;
     try { r = await commitDelta(docStore(db, uid), { baseRev: meta.rev, baseWid: meta.wid, stamped: true, ...delta }, { now: t, newWid: crypto.randomBytes(8).toString('hex') }); }
     catch (e) { if (e instanceof SyncError && e.status === 409 && !last) continue; throw e; }
-    if (await writeDoc(db, uid, r.base, r.writes, Date.now())) return result;
+    if (await writeDoc(db, uid, r.base, r.writes, Date.now(), extra && (wid => extra(result, wid)))) return result;
     if (last) throw new OrgError(409, 'busy', 'their profile changed meanwhile, try again');
   }
 }
