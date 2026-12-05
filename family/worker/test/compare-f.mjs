@@ -19,7 +19,19 @@ const BASE = `http://localhost:${PORT}`;
 const wrangler = path.join(WORKER, 'node_modules/.bin/wrangler');
 const PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-f-'));
 
-let pass = 0, fail = 0;
+let pass = 0, fail = 0, skipped = 0;
+// 起始資料裡寫死的練習最近重量日期（0043 是 2026-12-03）不跟今天換算，不然隔天跑就會差一天
+// 只認 exWeights 裡日期跟起始資料一模一樣的那幾筆，伺服器當天蓋的日期照樣換算
+const FIXTURE_EXW = JSON.parse(fs.readFileSync(path.resolve(REC, '../fixtures/charlie_after_first_workout.json'), 'utf8')).state.exWeights || {};
+const keepFixtureDates = x => {
+  if (Array.isArray(x)) return x.map(keepFixtureDates);
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'exWeights' && v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).map(([id, e]) => [id, e && FIXTURE_EXW[id] && e.d === FIXTURE_EXW[id].d ? { ...e, d: '起始資料的日期' } : e]))
+    : keepFixtureDates(v)]));
+};
+// 整份內容跟今天星期幾有關的步驟：星期幾不同時不比（第 4 段 compare-d 也這樣做），同一個星期幾跑才比
+const WEEKDAY_STEPS = { F29: '週計畫按星期幾排' };
 const check = (name, ok, why = '') => { ok ? pass++ : fail++; if (!ok || process.env.VERBOSE) console.log(`${ok ? '通過' : '失敗'}  ${name}${ok ? '' : '\n      ' + why}`); };
 
 // 把會變的值換成代號：同一側第一次看到的編號叫 #1、第二個叫 #2……；時間一律叫「時間」
@@ -42,6 +54,8 @@ function normalizer(today) {
     // 欄位名稱裡的編號也換（被刪的課表 deleted.routines.<編號>、復原指紋 routines|<編號>）
     if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, v]) => [kk.split('|').map(p => (ID.test(p) && !/^\d+$/.test(p) ? tag(p) : today && /^\d{4}-\d{2}-\d{2}$/.test(p) ? relDate(p) : p)).join('|'), walk(v, kk)]));
     if (typeof x === 'number' && x > 1e12 && x < 1e13) return '時間';
+    // 連線協定版本號（例如 2025-06-18）長得像日期，但它是固定值，不換算
+    if (k === 'protocolVersion') return x;
     if (typeof x === 'string') {
       if (ID.test(x) && !/^\d+$/.test(x)) return tag(x);
       if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(x)) return '時間';
@@ -88,13 +102,20 @@ try {
   const pushState = async (raw, who, state, rev = 0) => raw(who, 'PUT', '/api/data', { baseRev: rev, stamped: true, ...diffRows({ keys: [], rows: new Map() }, docToRows(state)) });
   const { log, ids, raw } = await scenarioF({ base: BASE, rp: { rpId: 'localhost', origin: BASE }, pushState, state: fixture.state });
   const rec = JSON.parse(fs.readFileSync(path.join(REC, 'phase-f.json'), 'utf8'));
-  const today = new Date().toISOString().slice(0, 10);
-  const nb = normalizer(today), ng = normalizer(today);
+  // 標準答案用錄的那天當基準、這次用今天，不然隔天跑每個日期都差一天
+  const todayOf = l => (JSON.stringify(l).match(/today\\?": ?\\?"(\d{4}-\d{2}-\d{2})/) || [])[1];
+  const recToday = todayOf(rec), myToday = todayOf(log) || new Date().toISOString().slice(0, 10);
+  if (!recToday) throw new Error('標準答案裡找不到錄製當天的日期');
+  const nb = normalizer(recToday), ng = normalizer(myToday);
+  const sameWeekday = new Date(recToday + 'T00:00:00Z').getUTCDay() === new Date(myToday + 'T00:00:00Z').getUTCDay();
+  console.log(`標準答案錄於 ${recToday}，這次「今天」是 ${myToday}${sameWeekday ? '（同一個星期幾，全部比）' : '（星期幾不同）'}`);
   const mine = Object.fromEntries(log.map(x => [x.step, x]));
   for (const b of rec) {
     const g = mine[b.step];
     if (!g) { check(b.step, false, '改寫版沒跑到這一步'); continue; }
-    const d = diff(nb(b.res), ng(g.res));
+    const d = diff(nb(keepFixtureDates(b.res)), ng(keepFixtureDates(g.res)));
+    const wk = WEEKDAY_STEPS[b.step.split(' ')[0]];
+    if (wk && !sameWeekday) { skipped++; console.log(`不比  ${b.step}：星期幾不同，${wk}（同一個星期幾跑才比）`); continue; }
     check(b.step, d.length === 0, d.join('\n      '));
   }
   // A4：刪帳號清掉金鑰（原版 removeAccount 的 revokeTokens）
@@ -109,5 +130,5 @@ try {
   if (dev.exitCode === null) { const done = new Promise(r => dev.once('exit', r)); dev.kill('SIGTERM'); await done; }
   fs.rmSync(PERSIST, { recursive: true, force: true });
 }
-console.log(`第 6 段對照組共 ${pass + fail} 步，通過 ${pass}，失敗 ${fail}`);
+console.log(`第 6 段對照組共 ${pass + fail + skipped} 步，通過 ${pass}，失敗 ${fail}，不比的 ${skipped}`);
 process.exit(fail ? 1 : 0);

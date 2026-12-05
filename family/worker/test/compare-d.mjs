@@ -20,6 +20,16 @@ const BASE = `http://localhost:${PORT}`;
 const wrangler = path.join(WORKER, 'node_modules/.bin/wrangler');
 const PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-d-'));
 const only = process.argv[2] || '';
+// 起始資料裡寫死的練習最近重量日期（0043 是 2026-12-03）不跟今天換算，不然隔天跑就會差一天
+// 只認 exWeights 裡日期跟起始資料一模一樣的那幾筆，伺服器當天蓋的日期照樣換算
+const FIXTURE_EXW = JSON.parse(fs.readFileSync(path.resolve(REC, '../fixtures/charlie_after_first_workout.json'), 'utf8')).state.exWeights || {};
+const keepFixtureDates = x => {
+  if (Array.isArray(x)) return x.map(keepFixtureDates);
+  if (!x || typeof x !== 'object') return x;
+  return Object.fromEntries(Object.entries(x).map(([k, v]) => [k, k === 'exWeights' && v && typeof v === 'object'
+    ? Object.fromEntries(Object.entries(v).map(([id, e]) => [id, e && FIXTURE_EXW[id] && e.d === FIXTURE_EXW[id].d ? { ...e, d: '起始資料的日期' } : e]))
+    : keepFixtureDates(v)]));
+};
 // SHIFT_DAYS：假裝晚幾天跑（劇本的日期和送給伺服器的「今天」一起往後移），用來找哪些欄位跟星期幾有關
 // 只能移 1 天（伺服器只收跟它差一天半以內的「今天」）；伺服器自己蓋的日期（看過紀錄的日子、最近重量的日期）不會跟著移，那幾處會差一天，正常跑不會
 const SHIFT = Number(process.env.SHIFT_DAYS) || 0;
@@ -104,7 +114,7 @@ try {
   const mine = Object.fromEntries(log.map(x => [x.step, x]));
   for (const b of rec) {
     const g = mine[b.step];
-    const A = nb(b.res), B = g ? ng(g.res) : null;
+    const A = nb(keepFixtureDates(b.res)), B = g ? ng(keepFixtureDates(g.res)) : null;
     if (only && !b.step.startsWith(only)) continue;
     if (!g) { check(b.step, false, '改寫版沒跑到這一步'); continue; }
     // D24：家人版預設課表「直接改」。用預設值連線的人（女朋友）連線範圍也跟著不同，這種差異逐行認出來算刻意不同
