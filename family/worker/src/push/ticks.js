@@ -5,6 +5,7 @@
 //   2. 可能到時間的人，交給他自己的盒子（PushBox）讀資料、判斷、寄出；每人各算各的計算時間
 //   3. 「今天寄過了」先寫再寄，而且只有寫成功的那一次才寄（兩次同時跑也只寄一封）
 import { configOf } from '../config.js';
+import { pushLang } from './lang.js';
 import { dayReminderPush, nudgePush } from '../../../../api/push-messages.js';
 import { nudgeWindowOpen, nudgeFor, excusedOn, toneOf } from '../../../../api/nudge.js';
 import { reminderOf as checkinReminderOf, dueKeys as checkinDueKeys, dueKind as checkinDueKind, checkinPush } from '../../../../api/checkin-reminder.js';
@@ -98,7 +99,7 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
     const wrappedYear = wrappedPushYear(new Date(Date.now()));
     if (wrappedYear && user.wrappedPush !== wrappedYear) {
       const sum = wrappedSummary(S);
-      if (wrappedPushOwed(user, sum, wrappedYear)) await fire('wrappedPush', wrappedYear, wrappedPush(sum.lang, wrappedYear));
+      if (wrappedPushOwed(user, sum, wrappedYear)) await fire('wrappedPush', wrappedYear, wrappedPush(pushLang({ langAuto: S.langAuto, lang: sum.lang }, cfg), wrappedYear));
     }
     // 量體重、圍度、照片提醒（原版 checkinTick）
     const chk = chkOf(S);
@@ -107,7 +108,7 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
       const late = now && minutesLate(chk.time, now);
       if (now && user.lastCheckin !== now.date && late >= 0 && late <= REMINDER_WINDOW_MIN) {
         const kind = checkinDueKind(checkinDueKeys(S, now.date));
-        if (kind) await fire('lastCheckin', now.date, checkinPush(S?.lang, kind));
+        if (kind) await fire('lastCheckin', now.date, checkinPush(pushLang(S, cfg), kind));
       }
     }
     const rem = remOf(S);
@@ -124,7 +125,7 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
       const rid = nudgeFor(S, now.date);
       if (rid) {
         const routine = (S.routines || []).find(r => r?.id === rid);
-        await fire('lastNudge', now.date, nudgePush(S.lang, toneOf(S.reminder), routine, now.date));
+        await fire('lastNudge', now.date, nudgePush(pushLang(S, cfg), toneOf(S.reminder), routine, now.date));
       }
     }
     if (!reminderOpen) return out;
@@ -134,7 +135,7 @@ export async function userTick(db, cfg, uid, { send = (u, p) => sendPush(db, cfg
     const rid = effectiveRoutineId(S, now.date);
     if (!rid) return out;
     const routine = (S.routines || []).find(r => r?.id === rid);
-    await fire('lastReminder', now.date, dayReminderPush(S.lang, routine));
+    await fire('lastReminder', now.date, dayReminderPush(pushLang(S, cfg), routine));
   } catch (e) {
     // 一個人的資料壞了只影響他自己（原版也是記一行、跳過）
     console.error('reminder tick', uid, e);

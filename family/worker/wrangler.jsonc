@@ -10,7 +10,9 @@
     "binding": "ASSETS",
     // 只有接口交給程式處理，其餘直接給靜態檔（不花請求額度裡的計算時間）
     "run_worker_first": ["/api/*", "/.well-known/*", "/mcp"],
-    "not_found_handling": "single-page-application"
+    "not_found_handling": "single-page-application",
+    // 不讓 Cloudflare 把 /index.html 轉址到 /：背景小幫手安裝時抓 index.html，被轉址就整個裝不起來（2026-12-05 臨時站抓到）
+    "html_handling": "none"
   },
   "d1_databases": [
     { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }
@@ -41,7 +43,9 @@
         "directory": "./public-dev",
         "binding": "ASSETS",
         "run_worker_first": ["/api/*", "/.well-known/*", "/mcp"],
-        "not_found_handling": "single-page-application"
+        "not_found_handling": "single-page-application",
+    // 不讓 Cloudflare 把 /index.html 轉址到 /：背景小幫手安裝時抓 index.html，被轉址就整個裝不起來（2026-12-05 臨時站抓到）
+    "html_handling": "none"
       },
       "d1_databases": [
         { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }

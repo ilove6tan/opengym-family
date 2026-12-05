@@ -9,6 +9,7 @@ import { topFields } from '../store/docs.js';
 import { takeWindow } from '../store/throttle.js';
 import { sendPush } from '../push/send.js';
 import { boxOf } from '../push/box.js';
+import { pushLang } from '../push/lang.js';
 
 void MAX_PUSH_ENDPOINT;
 const MAX_SUBS_PER_USER = 20;
@@ -24,7 +25,8 @@ async function throttled(ctx, name, win, uid) {
   const wait = await takeWindow(ctx.db, `budget|${name}|${uid}`, win);
   return wait ? json(429, { error: 'too many requests, try again later', code: 'locked', retryAfter: wait }, { 'Retry-After': String(wait) }) : null;
 }
-const langOf = async (db, uid) => (await topFields(db, uid, ['lang'])).lang;
+// 沒選過語言的人用站上預設語言（push/lang.js，D39）
+const langOf = async (ctx, uid) => pushLang(await topFields(ctx.db, uid, ['lang', 'langAuto']), ctx.cfg);
 // 原版比對兩組鑰匙用 sha256 加等時比較；這裡兩邊都是使用者自己送的字串，結果一樣
 const sameKeys = (a, b) => a?.p256dh === b?.p256dh && a?.auth === b?.auth;
 
@@ -70,7 +72,7 @@ export const pushRoutes = {
     const user = await readSession(ctx);
     if (!user) return json(401, { error: 'not signed in' });
     const t = await throttled(ctx, 'push.test', PUSH_TESTS, user.id); if (t) return t;
-    await sendPush(ctx.db, ctx.cfg, user.id, testPush(await langOf(ctx.db, user.id)), undefined, ctx.pushOpts);
+    await sendPush(ctx.db, ctx.cfg, user.id, testPush(await langOf(ctx, user.id)), undefined, ctx.pushOpts);
     return json(200, { ok: true });
   },
 
@@ -83,7 +85,7 @@ export const pushRoutes = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN;
     if (!(n >= 1)) return json(400, { error: 'seconds required' });
     const sec = Math.min(3600, Math.round(n));
-    await boxOf(ctx.env, user.id).schedule(user.id, deviceIdOf(body.deviceId), sec, await langOf(ctx.db, user.id), typeof body.next === 'string' ? body.next : null);
+    await boxOf(ctx.env, user.id).schedule(user.id, deviceIdOf(body.deviceId), sec, await langOf(ctx, user.id), typeof body.next === 'string' ? body.next : null);
     return json(200, { ok: true });
   },
 

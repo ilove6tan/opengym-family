@@ -12,6 +12,7 @@
 // 每一段旁邊註明原版行號，對照組 baseline/scenario-d.mjs 逐步比回應
 import { json, readBody } from '../http.js';
 import { readSession } from '../session.js';
+import { pushLang } from '../push/lang.js';
 import { listUsers, isAdmin } from '../store/users.js';
 import { loadOrg, OrgBusy } from '../store/org.js';
 import { createShareStore } from '../store/share.js';
@@ -61,7 +62,7 @@ async function setup(ctx) {
   // 原版 notify.push：用對方的語言寄一則推播；不等它寄完（推播服務慢或掛掉不拖住請求），失敗只記一行
   const push = (uid, kind, names = [], body = null) => ctx.waitUntil((async () => {
     try {
-      const p = trainerPush((await topFields(ctx.db, uid, ['lang'])).lang || 'en', kind, names, body);
+      const p = trainerPush(pushLang(await topFields(ctx.db, uid, ['lang', 'langAuto']), ctx.cfg) || 'en', kind, names, body);
       if (p) await sendPush(ctx.db, ctx.cfg, uid, p, undefined, ctx.pushOpts);
     } catch (e) { console.error('trainer push', e.message); }
   })());
