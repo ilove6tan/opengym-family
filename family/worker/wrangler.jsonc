@@ -19,7 +19,7 @@
   },
   // database_id 上線時由 scripts/go-live.sh 建好資料庫後自動填入；「local-only」表示還沒建
   "d1_databases": [
-    { "binding": "DB", "database_name": "gym", "database_id": "local-only", "migrations_dir": "./migrations" }
+    { "binding": "DB", "database_name": "gym", "database_id": "63d97bec-fd4c-4bd1-bfc4-8b26788b3cbb", "migrations_dir": "./migrations" }
   ],
   // 機密（SESSION_SECRET、VAPID_PUBLIC、VAPID_PRIVATE）不寫在這裡：放 ~/LocalData/opengym-secrets/prod.json，第一次上線時跟程式一起傳
   // 正式網址的設定；本機開發時用 wrangler dev --var 蓋掉
