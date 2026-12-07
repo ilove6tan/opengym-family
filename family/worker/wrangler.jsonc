@@ -1,7 +1,10 @@
 // 家庭健身 Cloudflare 版：一個 Worker 同時負責網頁（靜態檔）和接口
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "opengym-family",
+  // 程式名稱決定網址：gym → gym.ilove6tan.workers.dev（D4）
+  "name": "gym",
+  // 正式站放 ilove6tan 帳號（D36）；wrangler 登入看得到兩個帳號，寫死才不會傳錯
+  "account_id": "e169472eaf9d6cdbad4abbb4eae96c16",
   "main": "src/index.js",
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
@@ -14,9 +17,11 @@
     // 不讓 Cloudflare 把 /index.html 轉址到 /：背景小幫手安裝時抓 index.html，被轉址就整個裝不起來（2026-12-05 臨時站抓到）
     "html_handling": "none"
   },
+  // database_id 上線時由 scripts/go-live.sh 建好資料庫後自動填入；「local-only」表示還沒建
   "d1_databases": [
-    { "binding": "DB", "database_name": "opengym-family", "database_id": "local-only", "migrations_dir": "./migrations" }
+    { "binding": "DB", "database_name": "gym", "database_id": "local-only", "migrations_dir": "./migrations" }
   ],
+  // 機密（SESSION_SECRET、VAPID_PUBLIC、VAPID_PRIVATE）不寫在這裡：放 ~/LocalData/opengym-secrets/prod.json，第一次上線時跟程式一起傳
   // 正式網址的設定；本機開發時用 wrangler dev --var 蓋掉
   "vars": {
     "RP_ID": "gym.ilove6tan.workers.dev",

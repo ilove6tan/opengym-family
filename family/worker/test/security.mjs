@@ -15,7 +15,8 @@ import { scenarioS, routeKeys } from '../../baseline/scenario-s.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKER = path.resolve(HERE, '..');
 const REC = path.resolve(WORKER, '../baseline/recordings');
-const PORT = 8813;
+// 預設 8813；被別的專案占用時用 SEC_PORT 換埠
+const PORT = Number(process.env.SEC_PORT) || 8813;
 const BASE = `http://localhost:${PORT}`;
 const wrangler = path.join(WORKER, 'node_modules/.bin/wrangler');
 const PERSIST = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-test-s-'));
