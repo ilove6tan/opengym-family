@@ -143,6 +143,8 @@ import { isOn } from './lib/modules.js'
 import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
 import { sleepHoursOn } from './lib/vitals.js'
 import DailyCheckin from './components/DailyCheckin.jsx'
+// 家庭版 B06：3D 訓練回放（畫面延後載入，見 components/ReplayLayer.jsx）
+import { openReplay, canReplay } from './lib/replay-ui.js'
 
 const S = () => useStore.getState().S
 const update = (...a) => useStore.getState().update(...a)
@@ -3855,6 +3857,8 @@ function WorkoutDetail({ w, close, again }) {
           { icon: 'person', label: t('Share with a friend'), sub: t('As a routine they can do too'), onClick: shareWithFriend },
           // The share card is part of Motivation (Settings → Modules).
           isOn(st, 'motivation') && { icon: 'share', label: t('Share as image'), onClick: shareAsImage },
+          // 家庭版 B06：3D 訓練回放
+          setsDone(w) > 0 && canReplay() && { icon: 'play', label: '看回放', onClick: () => openReplay(st.workouts.find(x => sameWorkout(x, w)) || w) },
           { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
           { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
           { icon: 'download', label: t('Export as .fit file'), onClick: exportFit },
@@ -4815,6 +4819,8 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
     {/* The moment for a progress photo or the clip of a set: the workout is already saved, so
         what is added here goes straight onto its record. */}
     <div style={{ textAlign: 'start' }}><WorkoutMediaSection w={w} hint /></div>
+    {/* 家庭版 B06：再看一次 3D 訓練回放（蓋在總結上面，播完回到這裡） */}
+    {setsDone(w) > 0 && canReplay() && <div style={{ marginTop: 14 }}><Button variant="tinted" icon="play" onClick={() => openReplay(w)}>看回放</Button></div>}
   </div>
 }
 export function finishWorkout() {
@@ -4925,7 +4931,11 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   // The workout is saved: a sheet still open about it (the watch's Finish lands while "That's the
   // whole workout!" shows) would ask to finish it again once the summary closes.
   useUI.getState().closeAll()
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  const openSummary = () => ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  // 家庭版 B06：剛練完先全螢幕播 3D 回放，播完、略過或播不了再開原版總結；補登過去的訓練、不支援 3D 的裝置不播
+  // （回放畫面只有繁中，家人都用繁中，所以「看回放」不走翻譯檔）
+  if (!past && setsDone(shown) > 0 && canReplay()) openReplay(shown, openSummary)
+  else openSummary()
 }
 
 /**

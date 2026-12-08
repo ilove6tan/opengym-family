@@ -1,0 +1,38 @@
+/* 3D 訓練回放（家庭版 B06），長相照家庭健身專案 改動/2026-12-07_3D訓練回放/小樣v4（Charlie 2026-12-08 確認）。
+   只在回放打開時才載入（跟著 WorkoutReplay.jsx 一起延後下載）。 */
+.rp { position: fixed; inset: 0; z-index: 150; background: #000; display: flex; justify-content: center; font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+.rp-stage { position: relative; width: 100%; max-width: 440px; height: 100%; overflow: hidden; background: radial-gradient(120% 75% at 50% 32%, #1a1d3a 0%, #0a0b1a 55%, #000 100%); }
+.rp-glow { position: absolute; inset: 0; background: radial-gradient(60% 40% at 50% 30%, rgba(214,56,150,.75) 0%, rgba(120,40,160,.35) 45%, transparent 75%); opacity: 0; pointer-events: none; }
+.rp-gl, .rp-fx { position: absolute; inset: 0; width: 100%; height: 100%; }
+.rp-fx { pointer-events: none; }
+.rp-top { position: absolute; top: calc(var(--sat, 0px) + 14px); left: 20px; right: 20px; display: flex; justify-content: space-between; align-items: center; z-index: 2; }
+.rp-skip { font: inherit; font-size: 17px; color: rgba(235,235,245,.6); background: rgba(118,118,128,.24); border: 0; border-radius: 99px; padding: 7px 16px; cursor: pointer; }
+.rp-clock { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.rp-pops { position: absolute; inset: 0; pointer-events: none; }
+.rp-pop { position: absolute; font-size: 24px; font-weight: 800; color: #fff; text-shadow: 0 0 8px rgba(255,80,110,.9), 0 2px 4px rgba(0,0,0,.5); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rp-pop small { font-size: 15px; font-weight: 700; }
+.rp-card { position: absolute; left: 16px; right: 16px; bottom: calc(var(--sab, 0px) + 140px); background: rgba(28,28,30,.86); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border-radius: 18px; padding: 14px 16px; }
+.rp-card .n { font-size: 15px; color: rgba(235,235,245,.6); }
+.rp-card .name { font-size: 24px; font-weight: 700; margin: 2px 0 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-sets { display: flex; gap: 5px; flex-wrap: wrap; }
+.rp-set { font-size: 14px; padding: 5px 8px; white-space: nowrap; border-radius: 99px; background: #2c2c2e; color: rgba(235,235,245,.32); font-variant-numeric: tabular-nums; }
+.rp-set.on { background: rgba(48,209,88,.18); color: #30d158; }
+.rp-vol { position: absolute; left: 20px; right: 20px; bottom: calc(var(--sab, 0px) + 28px); height: 100px; }
+.rp-vol .l { font-size: 15px; color: rgba(235,235,245,.6); }
+.rp-vol .v { font-size: 34px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-vol .v small { font-size: 18px; font-weight: 600; color: rgba(235,235,245,.6); margin-left: 4px; }
+.rp-vol svg { position: absolute; right: 0; bottom: 6px; width: 190px; height: 70px; overflow: visible; }
+.rp-done { position: absolute; left: 20px; top: calc(var(--sat, 0px) + 90px); width: 180px; opacity: 0; pointer-events: none; }
+.rp-done h2 { font-size: 26px; line-height: 1.25; border-left: 4px solid #30d158; padding-left: 10px; margin: 0 0 26px; }
+.rp-done .date { font-size: 13px; font-weight: 400; color: rgba(235,235,245,.6); margin-top: 4px; white-space: nowrap; }
+.rp-tiles { display: flex; flex-direction: column; gap: 16px; margin-bottom: 20px; }
+.rp-tile .l { font-size: 14px; color: rgba(235,235,245,.6); }
+.rp-tile .v { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.rp-tile .v small { font-size: 16px; font-weight: 600; color: rgba(235,235,245,.6); }
+.rp-obj { font-size: 16px; line-height: 1.45; margin-bottom: 14px; }
+.rp-obj b { color: #30d158; }
+.rp-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+.rp-tag { font-size: 14px; padding: 4px 10px; border-radius: 99px; background: rgba(255,69,58,.16); color: #ff453a; }
+.rp-credit { position: absolute; left: 20px; right: 20px; bottom: calc(var(--sab, 0px) + 16px); font-size: 11px; line-height: 1.4; color: rgba(235,235,245,.32); opacity: 0; pointer-events: none; }
+.rp-credit.on { pointer-events: auto; }
+.rp-credit a { color: rgba(235,235,245,.6); text-decoration: none; white-space: nowrap; }

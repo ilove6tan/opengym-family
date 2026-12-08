@@ -67,6 +67,8 @@ import RestTimer from './components/RestTimer.jsx'
 import TimerFlash from './components/TimerFlash.jsx'
 import { SeasonalLayer } from './components/Seasonal.jsx'
 import { WrappedLayer } from './components/WrappedEntry.jsx'
+// 家庭版 B06：3D 訓練回放的入口（回放畫面和 three.js 打開時才下載）
+import ReplayLayer from './components/ReplayLayer.jsx'
 import { openDeviceLinkRedeem } from './components/Passkeys.jsx'
 import { useAnimPacksBoot, useAnimOffer } from './components/Animations.jsx'
 import { useNfcTagLinks } from './components/Nfc.jsx'
@@ -479,6 +481,8 @@ function Shell() {
       {authed && !needsMobileOnboarding && !permSteps && <SeasonalLayer hidden={inWorkout || loc.pathname === '/workout'} />}
       {/* Your year in openGym (components/WrappedEntry.jsx): nothing loaded until it is opened. */}
       {authed && isOn(S, 'motivation') && <WrappedLayer ready={setupDone} />}
+      {/* 家庭版 B06：3D 訓練回放，全螢幕蓋在所有視窗上面 */}
+      {authed && <ReplayLayer />}
     </>
   )
 }

@@ -126,6 +126,8 @@ import { useOfflineBuild } from '../lib/use-offline-build.js'
 import { offlineBuild } from '../lib/build-caps.js'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.jsx'
 import ReminderSounds from '../components/ReminderSounds.jsx'
+// 家庭版 B06：3D 訓練回放人體模型的授權
+import { ReplayCredits } from '../components/ReplayLayer.jsx'
 import DisplayRows from '../components/DisplayRows.jsx'
 
 /* Settings (v1.3.11). The root is one screen: an account card, a row per page under four headings
@@ -1407,6 +1409,8 @@ export default function Settings({ page = null, find = null, via = null, entryKe
         Exercise media © Aliaksandr Makatserchyk, <a href="https://gymvisual.com/" target="_blank" rel="noopener"><span>Gym visual</span></a>, gymvisual.com.
         Media licensed for use in openGym only; see <a href="https://github.com/DuarteSantos8/openGym/blob/main/NOTICE.md" target="_blank" rel="noopener"><span>NOTICE.md</span></a>
       </div>
+      {/* 家庭版 B06：3D 訓練回放人體模型的授權（CC BY 4.0），寫在 components/ReplayLayer.jsx */}
+      <ReplayCredits />
     </>,
 
     account: () => <>

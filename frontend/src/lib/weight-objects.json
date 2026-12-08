@@ -1,0 +1,17 @@
+{
+  "_source": "物體對照表（家庭健身專案 改動/2026-12-07_3D訓練回放/物體對照表.md，2026-12-07 查，每列網址都打開確認過）",
+  "objects": [
+    { "name": "臺灣黑熊", "unit": "隻", "kg": 60, "src": "https://zh.wikipedia.org/zh-tw/臺灣黑熊" },
+    { "name": "Gogoro 電動機車", "unit": "台", "kg": 102, "src": "https://www.gogoro.com/tw/smartscooter/ezzy-500/" },
+    { "name": "直立鋼琴", "unit": "台", "kg": 228, "src": "https://tw.yamaha.com/zh/musical-instruments/pianos/products/upright-pianos/u-series/specs.html" },
+    { "name": "演奏用平台鋼琴", "unit": "台", "kg": 485, "src": "https://tw.yamaha.com/zh/musical-instruments/pianos/explore/size-comparison/" },
+    { "name": "小休旅車", "unit": "台", "kg": 1125, "src": "https://www.toyota.com.tw/showroom/YARISCROSS/fullsepc.aspx" },
+    { "name": "保母車", "unit": "台", "kg": 2320, "src": "https://www.toyota.com.tw/showroom/ALPHARD/fullsepc.aspx" },
+    { "name": "亞洲象", "unit": "頭", "kg": 4000, "src": "https://zh.wikipedia.org/zh-tw/亞洲象" },
+    { "name": "台北市電動公車", "unit": "台", "kg": 12140, "src": "https://zh.wikipedia.org/zh-tw/華德動能科技" },
+    { "name": "藍鯨", "unit": "頭", "kg": 100000, "src": "https://zh.wikipedia.org/zh-tw/藍鯨" },
+    { "name": "自由女神像", "unit": "座", "kg": 204100, "src": "https://zh.wikipedia.org/zh-tw/自由女神像" },
+    { "name": "波音 777 客機", "unit": "架", "kg": 352000, "src": "https://zh.wikipedia.org/zh-tw/波音777" },
+    { "name": "台北 101 阻尼球", "unit": "顆", "kg": 660000, "src": "https://www.taipei-101.com.tw/en/observatory/feature" }
+  ]
+}
