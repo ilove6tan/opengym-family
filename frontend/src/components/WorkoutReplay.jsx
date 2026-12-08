@@ -61,8 +61,9 @@ export default function WorkoutReplay({ w, onDone }) {
     }
     resize()
     window.addEventListener('resize', resize)
-    const onKey = e => { if (e.key === 'Escape') finish() }
-    window.addEventListener('keydown', onKey)
+    // Esc 只關回放：在擷取階段先接住，不讓原版彈窗也收到（不然會一起關掉底下的紀錄視窗）
+    const onKey = e => { if (e.key === 'Escape') { e.stopImmediatePropagation(); e.preventDefault(); finish() } }
+    window.addEventListener('keydown', onKey, true)
 
     const scene = new THREE.Scene()
     scene.add(new THREE.HemisphereLight('#ffffff', '#223', 1.4))
@@ -90,7 +91,7 @@ export default function WorkoutReplay({ w, onDone }) {
     // ---- 完成卡（固定內容）----
     $('.rp-ddate').textContent = dateText(data.day, data.start)
     $('.rp-dt').innerHTML = `${data.minutes}<small> 分鐘</small>`
-    $('.rp-dv').innerHTML = `${esc(fmtNum(Math.round(data.totalVol)))}<small> ${U}</small>`
+    $('.rp-dv').innerHTML = `${esc(fmtNum(data.totalVol))}<small> ${U}</small>` // 跟原版 fmtVol 一樣留一位小數
     $('.rp-ds').innerHTML = `${esc(fmtNum(data.setCount))}<small> 組</small>`
     if (data.object) $('.rp-dobj').innerHTML = `今天舉起的總重量，<br>差不多是 <b>${esc(data.object.times)} ${esc(data.object.unit)}${esc(data.object.name)}</b>`
     $('.rp-dtags').innerHTML = data.trained.map(g => `<span class="rp-tag">${esc(GROUP_ZH[g] || g)}</span>`).join('')
@@ -178,7 +179,7 @@ export default function WorkoutReplay({ w, onDone }) {
       let acc = 0
       for (let i = 0; i < k; i++) acc += beats[i].vol
       if (k >= 0) acc += beats[k].vol * Math.min(1, (time - beats[k].t) / 0.3)
-      $('.rp-vv').textContent = fmtNum(Math.round(acc))
+      $('.rp-vv').textContent = fmtNum(k === beats.length - 1 && time - beats[k].t >= 0.3 ? data.totalVol : Math.round(acc))
       let run = 0
       const pts = [[0, 70]]
       for (const b of beats) { if (b.t > time) break; run += b.vol; pts.push([b.min / minutes * 190, 70 - run / totalVol * 64]) }
@@ -265,11 +266,13 @@ export default function WorkoutReplay({ w, onDone }) {
       alive = false
       clearTimeout(timeout); clearTimeout(holdTimer); cancelAnimationFrame(raf)
       window.removeEventListener('resize', resize)
-      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('keydown', onKey, true)
       document.body.style.overflow = prevOverflow
       Object.values(mats).forEach(m => m.dispose())
       pivot.traverse(o => { if (o.isMesh) o.geometry.dispose() })
       renderer.dispose()
+      // 真正還掉 3D 繪圖資源，連看很多次 iPhone Safari 才不會累積到上限
+      renderer.forceContextLoss()
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 

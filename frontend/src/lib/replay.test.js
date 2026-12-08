@@ -122,6 +122,25 @@ describe('規則', () => {
     expect(shortName('槓鈴臥推(側面視角) (Barbell Bench Press (Side Pov))')).toBe('槓鈴臥推(側面視角)')
     expect(shortName('Barbell Bench Press (Wide)')).toBe('Barbell Bench Press (Wide)')
   })
+  it('時間跟原版一樣無條件捨去（52 分 40 秒＝52 分鐘）', () => {
+    expect(buildReplay({ ...SAMPLE, end: T0 + 52 * 60000 + 40000 }, S).minutes).toBe(52)
+  })
+  it('單邊組標籤只寫有勾的那邊', () => {
+    const both = syncSideAggregate({ ...makeSideSet({ w: 10, r: 16 }), at: at(3) }); both.sides.L.done = true; both.sides.R.done = true
+    const left = syncSideAggregate({ ...makeSideSet({ w: 10, r: 8 }), at: at(5) }); left.sides.L.done = true
+    const r = buildReplay({ ...SAMPLE, entries: [{ id: PRESS, sets: [syncSideAggregate(both), left] }] }, S)
+    expect(r.beats.map(b => b.chip)).toEqual(['10 公斤 × 8／8', '10 公斤 × 4（左）'])
+  })
+  it('女生模型沒有前鋸肌，算腹斜肌', () => {
+    expect(modelWeights({ serratus: 1, chest: 0.4 }, { female: true })).toEqual({ obliques: 1, chest: 0.4 })
+    expect(modelWeights({ serratus: 1 })).toEqual({ serratus: 1 })
+  })
+  it('沒有開始時間：用第一組勾選時間當起點，時鐘不超過總時長', () => {
+    const w = { ...SAMPLE, start: undefined, end: undefined }
+    const r = buildReplay(w, S)
+    expect(r.beats[0].min).toBe(0)
+    expect(Math.max(...r.beats.map(b => b.min))).toBeLessThanOrEqual(r.minutes + 1)
+  })
   it('暖身組有算組數但不跳數字', () => {
     const w = { ...SAMPLE, entries: [{ id: BENCH, sets: [set(40, 10, 2, { phase: 'warmup' }), set(60, 8, 5)] }] }
     const r = buildReplay(w, S)

@@ -17,10 +17,12 @@ const TO_MODEL = { 'front-delts': 'delts', 'side-delts': 'delts', 'rear-delts': 
 const LB = 0.45359237
 
 /** 動作的肌群權重，換成模型的 17 塊（同一塊取最大的那個權重） */
-export function modelWeights(raw) {
+export function modelWeights(raw, { female = false } = {}) {
   const out = {}
   for (const [slug, w] of Object.entries(raw || {})) {
-    const g = slug in TO_MODEL ? TO_MODEL[slug] : slug
+    let g = slug in TO_MODEL ? TO_MODEL[slug] : slug
+    // 女生模型沒有前鋸肌這塊（被衣服蓋住），算旁邊的腹斜肌
+    if (female && g === 'serratus') g = 'obliques'
     if (!g || !MODEL_GROUPS.includes(g) || !(w > 0)) continue
     out[g] = Math.max(out[g] || 0, w)
   }
@@ -104,6 +106,18 @@ export function shortName(name) {
   }
   return s
 }
+// 動作卡的小標籤：一般組「重量 × 次數」；單邊組只寫有勾的那邊，例如「10 公斤 × 8／8」「10 公斤 × 4（左）」
+function chipOf(s, U) {
+  const one = (wt, r) => (wt > 0 && r > 0 ? `${fmtNum(wt)} ${U} × ${r}` : r > 0 ? `${r} 下` : '完成')
+  if (!isSideSet(s)) return one(Number(s.w) || 0, Number(s.r) || 0)
+  const L = s.sides?.L || {}, R = s.sides?.R || {}
+  const lw = Number(L.w) || 0, rw = Number(R.w) || 0, lr = Number(L.r) || 0, rr = Number(R.r) || 0
+  if (L.done && R.done) {
+    if (lw === rw) return lw > 0 ? `${fmtNum(lw)} ${U} × ${lr}／${rr}` : `${lr}／${rr} 下`
+    return `${one(lw, lr)}／${one(rw, rr)}`
+  }
+  return L.done ? `${one(lw, lr)}（左）` : `${one(rw, rr)}（右）`
+}
 const nameOf = e => {
   const ex = EXIDX[e.id]
   return shortName(ex ? exerciseNameText(ex) : (e.exercise?.n || e.n || e.name || String(e.id ?? '')))
@@ -117,21 +131,23 @@ export function buildReplay(w, S) {
   if (!w || !Array.isArray(w.entries) || !(setsDone(w) > 0)) return null
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   const U = unitWord(unit)
-  const start = Number(w.start) || 0
-  const end = Math.max(start, Number(w.end) || start)
+  // 開始時間無效（舊資料、匯入的）就用第一個有效勾選時間，時鐘才不會顯示幾千萬分鐘
+  const ats = w.entries.flatMap(e => (Array.isArray(e?.sets) ? e.sets : []).map(atOf)).filter(Number.isFinite)
+  const start = Number(w.start) > 0 ? Number(w.start) : (ats.length ? Math.min(...ats) : 0)
+  const end = Math.max(start, Number(w.end) > 0 ? Number(w.end) : (ats.length ? Math.max(...ats) : start))
   // 每個動作：只留有勾的組；每組的重量用原版 sessionVolume 單獨算（總和＝整筆的 sessionVolume）
   let entries = w.entries.map((e, idx) => {
     const sets = (e.sets || []).map((s, si) => ({ s, si })).filter(({ s }) => s && doneUnits(s) > 0).map(({ s, si }) => {
       const vol = sessionVolume({ ...w, entries: [{ ...e, sets: [s] }] }, S)
       const wt = Number(s.w) || 0, r = Number(s.r) || 0
       const pop = vol > 0 ? { n: fmtNum(Math.round(vol)), u: U } : (!isWarmupRow(s) && r > 0 ? { n: String(r), u: '下' } : null)
-      const chip = wt > 0 && r > 0 ? `${fmtNum(wt)} ${U} × ${r}` : r > 0 ? `${r} 下` : '完成'
+      const chip = chipOf(s, U)
       return { si, vol, units: doneUnits(s), at: atOf(s), pop, chip }
     })
     if (!sets.length) return null
     const historical = e.exercise || e
     const source = historical?.muscleWeights ? historical : (EXIDX[e.id] || historical)
-    const weights = modelWeights(musclesOf(source))
+    const weights = modelWeights(musclesOf(source), { female: S?.body === 'female' })
     const primary = primaryGroups(weights)
     const vol = sets.reduce((n, x) => n + x.vol, 0)
     return { idx, id: e.id, name: nameOf(e), primary, pose: poseFor(primary), sets, vol, pumps: pumpCount(toKg(vol, unit), sets.length) }
@@ -150,7 +166,8 @@ export function buildReplay(w, S) {
   }
   // 時鐘不倒退（超級組交錯勾選時）
   let last = start
-  for (const x of flat) { x.min = Math.max(0, (Math.max(last, x.at) - start) / 60000); last = Math.max(last, x.at) }
+  const span = Math.max(0, (end - start) / 60000)
+  for (const x of flat) { x.min = Math.min(span, Math.max(0, (Math.max(last, x.at) - start) / 60000)); last = Math.max(last, x.at) }
   // 時間軸
   const pace = timing(entries.map(e => ({ sets: e.sets.length, pumps: e.pumps })))
   const beats = [], enters = [], pumps = []
@@ -166,7 +183,7 @@ export function buildReplay(w, S) {
     entries, beats, enters, pumps, pace,
     END: t, TOTAL: t + PACE.OUTRO,
     unit, U,
-    minutes: Math.max(0, Math.round((end - start) / 60000)),
+    minutes: Math.max(0, Math.floor((end - start) / 60000)), // 跟原版 fmtDur 一樣無條件捨去
     totalVol, setCount: setsDone(w),
     object: objectFor(totalKg),
     trained: [...new Set(entries.flatMap(e => e.primary))].sort((a, b) => MODEL_GROUPS.indexOf(a) - MODEL_GROUPS.indexOf(b)),

@@ -126,6 +126,35 @@ if (await p.getByText('完成並儲存', { exact: true }).count()) await click('
 ok('R2 模型載不到直接接總結', (await p.locator('.rp').count()) === 0 && (await p.innerText('body')).includes('訓練完成！'));
 await shot('9_模型載不到直接總結');
 
+// ── R2：回放程式下載卡住（健身房網路很爛）：8 秒後自動接總結；新開一個不讓離線快取插手的視窗 ──
+{
+  const c2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, locale: 'zh-TW', timezoneId: 'Asia/Taipei', serviceWorkers: 'block' });
+  await c2.addCookies([{ name: 'gymsid', value: process.env.CHARLIE_SID, url: BASE }]);
+  const q = await c2.newPage();
+  q.on('pageerror', e => { errors.push(e.message); console.log('  頁面錯誤', e.message.slice(0, 200)); });
+  await q.route(/WorkoutReplay-.*\.js/, () => {}); // 永遠不回應
+  await q.goto(BASE); await q.waitForTimeout(3000);
+  const qc = async (t, w = 1200) => { const l = q.getByText(t, { exact: true }).first(); await l.waitFor({ timeout: 10000 }); await l.click(); await q.waitForTimeout(w); };
+  for (const t of ['只管訓練', '略過']) if (await q.getByText(t, { exact: true }).count()) await qc(t)
+  // 新視窗會跳原版「1.4.6 新功能」，按「太棒了！」關掉
+  if (await q.locator('#modal-root').getByText('太棒了！', { exact: true }).count()) { await q.locator('#modal-root').getByText('太棒了！', { exact: true }).click(); await q.waitForTimeout(1000) }
+  await qc('選擇其他訓練', 1500);
+  await qc('自由訓練（邊練邊選動作）', 2000);
+  await qc('新增動作', 1500);
+  await q.getByPlaceholder(/搜尋/).fill('槓鈴臥推'); await q.waitForTimeout(1200);
+  await q.locator('text=/^槓鈴臥推/').first().click(); await q.waitForTimeout(1500);
+  await q.getByLabel(/^重量（kg）$/).fill('40');
+  await qc('新增至本次訓練', 1500);
+  await q.keyboard.press('Escape'); await q.waitForTimeout(1000);
+  for (const b of await q.locator('button[aria-label*="組完成"]').all()) { await b.click(); await q.waitForTimeout(400); }
+  await q.locator('#modal-root').getByText('結束訓練', { exact: true }).click(); await q.waitForTimeout(1500);
+  ok('下載中有略過可按', await q.locator('.rp-wait').getByText('略過', { exact: true }).count() === 1);
+  await q.screenshot({ path: OUT + '12_回放下載中.png' });
+  await q.waitForTimeout(8000);
+  ok('R2 下載卡住 8 秒後自動接總結', (await q.locator('.rp-wait').count()) === 0 && (await q.innerText('body')).includes('訓練完成！'));
+  await c2.close();
+}
+
 ok('沒有頁面錯誤', errors.length === 0, errors.join(' | ').slice(0, 300));
 await browser.close();
 console.log(fails.length ? `沒過 ${fails.length} 項：${fails.join('、')}` : '全部通過');
