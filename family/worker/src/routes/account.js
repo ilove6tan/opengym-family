@@ -5,11 +5,12 @@ import { generateRegistrationOptions, verifyRegistrationResponse, verifyAuthenti
 import { afterAccountRemoved } from './trainer.js';
 import { listPasskeys, passkeyName, passkeyRemovalRefused, MAX_PASSKEYS } from '../../../../api/passkeys-store.js';
 import { json, readBody, text } from '../http.js';
-import { sessionOf, readSession, sessionVersion, sessionCookie, clearCookie } from '../session.js';
+import { sessionOf, readSession, sessionVersion, sessionCookie, clearCookie, makeSession } from '../session.js';
 import { putChallenge, takeChallenge } from '../store/challenges.js';
 import { getUser, publicUser, lastAdminLeaving, removeAccountStmts, stillLive, notLastAdmin } from '../store/users.js';
 import { getCred, touchCred, transportsOf, credInsert, listCreds, renameCred, deleteCredStmt } from '../store/passkeys.js';
 import { createLinkStmts, findLink } from '../store/device-links.js';
+import { createPairing, takePairing } from '../store/pairings.js';
 import { addressOf, strike } from '../store/throttle.js';
 import { verifyError, isMisconfigured } from '../verify-error.js';
 
@@ -175,6 +176,30 @@ export const accountRoutes = {
     ]);
     if (del.meta.changes !== 1) { r = await refusedFor(); return refuse(r || { error: 'passkey not found', code: 'not-found' }); }
     return json(200, { ok: true, ...await passkeyState(ctx.db, user) });
+  },
+
+  // 原版 2868：已登入的網頁產生手機 App 配對碼（5 分鐘、用一次）。配對碼會變成一把會一直續期的手機登入憑證，
+  // 所以跟換機碼一樣要先 Face ID 證明是本人（光有 cookie 可能是被拿走的）
+  'POST /api/pair/create': async (ctx) => {
+    const user = await readSession(ctx);
+    if (!user) return notSignedIn();
+    const body = await readBody(ctx.req);
+    const refused = await proveOwner(ctx, user, body);
+    if (refused) return refused;
+    const now = await stillSignedIn(ctx, user);
+    if (!now) return notSignedIn();
+    return json(200, { code: await createPairing(ctx.db, now, sessionVersion(now)) });
+  },
+
+  // 原版 2888：手機 App 自己呼叫，不用登入，配對碼就是憑證。碼錯、過期、用過、帳號停用或刪掉都回同一句
+  'POST /api/pair/redeem': async (ctx) => {
+    const body = await readBody(ctx.req);
+    const p = await takePairing(ctx.db, text(body.code).trim().toUpperCase());
+    const user = p && await getUser(ctx.db, p.uid);
+    if (!user || user.disabled || sessionVersion(user) !== p.sv) {
+      return json(400, { error: 'invalid or expired code', code: 'pair-invalid' });
+    }
+    return json(200, { token: makeSession(ctx.cfg, user), user: await publicUser(ctx.db, user) });
   },
 
   // 原版 2103：舊手機產生換機碼（10 分鐘），新手機輸入

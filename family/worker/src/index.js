@@ -26,6 +26,7 @@ const THROTTLED = {
   'POST /api/device-link/options': 'link', 'POST /api/device-link/verify': 'link',
   'POST /api/account/passkeys/options': null, 'POST /api/account/device-link': null,
   'DELETE /api/account/passkeys': null, 'POST /api/account/delete': null,
+  'POST /api/pair/create': null,
 };
 
 async function handleApi(req, env, ectx) {
@@ -63,12 +64,36 @@ async function handleApi(req, env, ectx) {
   }
 }
 
+// 手機 App 配對後從自己的網址呼叫接口（原版 server.js 3711～3740 行）。App 不帶 cookie、用 Authorization 標頭，
+// 所以永遠不送 Allow-Credentials，別的網站就算被允許也拿不到 cookie 登入的資料。
+// 原版對所有網址都回允許；這裡只放行 App 的三個網址（改動單 2026-12-08_手機App配對接AppleWatch）
+const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost']);
+const PREFLIGHT = {
+  'Access-Control-Allow-Methods': 'GET,POST,PUT,PATCH,DELETE,OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match, Content-Encoding',
+  'Access-Control-Max-Age': '86400',
+};
+async function withCors(req, run) {
+  const origin = req.headers.get('origin');
+  const app = !!origin && APP_ORIGINS.has(origin);
+  let res;
+  // App 的預檢回 204；別的網址照舊交給接口表（沒有這種接口，回 404）
+  if (req.method === 'OPTIONS' && app) res = new Response(null, { status: 204, headers: PREFLIGHT });
+  else res = await run();
+  if (!app) return res;
+  const out = new Response(res.body, res);
+  out.headers.set('Access-Control-Allow-Origin', origin);
+  out.headers.append('Vary', 'Origin');
+  return out;
+}
+
 export default {
   async fetch(req, env, ectx) {
     env = meteredEnv(env);   // 只有本機檢查開 D1_METER 時才換
     const path = new URL(req.url).pathname;
     // 接口回應也帶安全標頭（原版 nginx 每個回應都加）
-    if (path.startsWith('/api/') || path.startsWith('/.well-known/')) return withSecurityHeaders(await handleApi(req, env, ectx));
+    if (path.startsWith('/api/')) return withSecurityHeaders(await withCors(req, () => handleApi(req, env, ectx)));
+    if (path.startsWith('/.well-known/')) return withSecurityHeaders(await handleApi(req, env, ectx));
     // 第 6 段 AI 助理連接器：原版 mcp 容器（MCP=on 才有）；工具讀寫資料直接交給上面的接口處理
     if (path === '/mcp' || path === '/mcp/') {
       let cfg;

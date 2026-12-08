@@ -189,7 +189,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"passkeys\":[{\"id\":\"FqtfIPjENXKV_hw8_QG4cg\",\"name\":null,\"created\":\"2026-12-04T07:52:24.895Z\",\"lastUsed\":\"2026-12-04T07:52:24.895Z\",\"transports\":[\"internal\",\"hybrid\"]}],\"password\":false,\"lastWayIn\":true}"
+      "text": "{\"passkeys\":[{\"id\":\"gS8Z6yMqtkLu8KldRCz_zA\",\"name\":null,\"created\":\"2026-12-08T02:34:26.808Z\",\"lastUsed\":\"2026-12-08T02:34:26.808Z\",\"transports\":[\"internal\",\"hybrid\"]}],\"password\":false,\"lastWayIn\":true}"
     }
   },
   {
@@ -387,7 +387,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"user\":{\"id\":\"i0wkf2dS7MsDtOEl\",\"name\":\"家人測試0\",\"admin\":false}}"
+      "text": "{\"user\":{\"id\":\"uy6S8Q9-_i9Tl48x\",\"name\":\"家人測試0\",\"admin\":false}}"
     }
   },
   {
@@ -442,7 +442,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"key\":\"BI2Xxy-qM3sz0xF8iP5ASQYl2R8Wc9tM5IWjBOIm2-gp_KDZaJe9Ckf3JnyLumNWKDi7wWT8umHxctZmbIT8ihw\"}"
+      "text": "{\"key\":\"BDXR31wl2_h6ffOTa0gPpMS5nIHuV5jw05iDgNlM7RD2M5ruYlIfgRjqomz7BhYI9Bx8pmIGjaoCAsN43kfr1ZM\"}"
     }
   },
   {
@@ -453,7 +453,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"key\":\"BI2Xxy-qM3sz0xF8iP5ASQYl2R8Wc9tM5IWjBOIm2-gp_KDZaJe9Ckf3JnyLumNWKDi7wWT8umHxctZmbIT8ihw\"}"
+      "text": "{\"key\":\"BDXR31wl2_h6ffOTa0gPpMS5nIHuV5jw05iDgNlM7RD2M5ruYlIfgRjqomz7BhYI9Bx8pmIGjaoCAsN43kfr1ZM\"}"
     }
   },
   {
@@ -519,7 +519,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"exported\":1796370744960,\"server\":\"http://localhost:8080\",\"memberships\":[],\"grants\":[],\"consents\":[],\"log\":[],\"inbox\":[],\"undo\":[]}"
+      "text": "{\"exported\":1796697266869,\"server\":\"http://localhost:8080\",\"memberships\":[],\"grants\":[],\"consents\":[],\"log\":[],\"inbox\":[],\"undo\":[]}"
     }
   },
   {
@@ -761,7 +761,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"today\":\"2026-12-04\",\"members\":[],\"requests\":0,\"leads\":[]}"
+      "text": "{\"today\":\"2026-12-08\",\"members\":[],\"requests\":0,\"leads\":[]}"
     }
   },
   {
@@ -1504,7 +1504,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"cid\":\"woMiMrYMxxwHOLPDQXQ9Tw\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"d-khF1ZI-cNv32r88KO4ICljsbVqkJ7b6ksbpBK4vKk\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+      "text": "{\"cid\":\"C26hHotuLSw7CF8sAdXdSg\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"OBJaMxqm7KWOXlifEuNLrb9jlS5N4uJdoOyWrFUzBhc\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
     }
   },
   {
@@ -1515,7 +1515,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"cid\":\"2PR0hDclgz57IWL1mYcJmQ\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"-2OZYKxd905U0h8qqFEd4z34htzOECKBSFTZRKq1pOE\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+      "text": "{\"cid\":\"GFU0Uuqt3Jrnrq613nRvHg\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"cwHvDwNjjXyMIt0mV9ewfEQhYssE6A-C4Hoy_Y-zFf4\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
     }
   },
   {
@@ -1537,7 +1537,7 @@
       "status": 200,
       "error": null,
       "code": null,
-      "text": "{\"cid\":\"BHpouAN3MTZ028j2A70BJQ\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"U-6oEHXZhzKuBqPpBei5y2dIHCSjUzUAfmD9hd-m6zI\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
+      "text": "{\"cid\":\"QEDbA9N4ERnzNIk-ZE4pyg\",\"options\":{\"rpId\":\"localhost\",\"challenge\":\"bHu4j77wJtQOO-c8LZoRRxiSUNmQxsHqOIA4WFVTPdw\",\"allowCredentials\":[],\"timeout\":60000,\"userVerification\":\"preferred\"}}"
     }
   },
   {
@@ -1890,6 +1890,94 @@
       "error": "unsupported_grant_type",
       "code": null,
       "text": "{\"error\":\"unsupported_grant_type\",\"error_description\":\"only authorization_code and refresh_token\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/create 沒登入",
+    "kind": "anon",
+    "key": "POST /api/pair/create",
+    "res": {
+      "status": 401,
+      "error": "not signed in",
+      "code": null,
+      "text": "{\"error\":\"not signed in\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/create 一般家人",
+    "kind": "family",
+    "key": "POST /api/pair/create",
+    "res": {
+      "status": 403,
+      "error": "confirm with your passkey first",
+      "code": "passkey-required",
+      "text": "{\"error\":\"confirm with your passkey first\",\"code\":\"passkey-required\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/create 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/pair/create",
+    "res": {
+      "status": 403,
+      "error": "cross-origin request refused",
+      "code": "origin-mismatch",
+      "text": "{\"error\":\"cross-origin request refused\",\"code\":\"origin-mismatch\",\"expected\":\"http://localhost:8080\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/create 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/pair/create",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/redeem 沒登入",
+    "kind": "anon",
+    "key": "POST /api/pair/redeem",
+    "res": {
+      "status": 400,
+      "error": "invalid or expired code",
+      "code": "pair-invalid",
+      "text": "{\"error\":\"invalid or expired code\",\"code\":\"pair-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/redeem 一般家人",
+    "kind": "family",
+    "key": "POST /api/pair/redeem",
+    "res": {
+      "status": 400,
+      "error": "invalid or expired code",
+      "code": "pair-invalid",
+      "text": "{\"error\":\"invalid or expired code\",\"code\":\"pair-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/redeem 別的網站帶登入狀態",
+    "kind": "cross",
+    "key": "POST /api/pair/redeem",
+    "res": {
+      "status": 400,
+      "error": "invalid or expired code",
+      "code": "pair-invalid",
+      "text": "{\"error\":\"invalid or expired code\",\"code\":\"pair-invalid\"}"
+    }
+  },
+  {
+    "step": "POST /api/pair/redeem 亂送內容",
+    "kind": "garbage",
+    "key": "POST /api/pair/redeem",
+    "res": {
+      "status": 400,
+      "error": "invalid json",
+      "code": null,
+      "text": "{\"error\":\"invalid json\"}"
     }
   },
   {

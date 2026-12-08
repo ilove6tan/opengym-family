@@ -1,0 +1,468 @@
+[
+  {
+    "step": "P01 沒登入產生配對碼",
+    "who": "anon",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      }
+    }
+  },
+  {
+    "step": "P02 有登入但沒 Face ID 確認",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "confirm with your passkey first",
+        "code": "passkey-required"
+      }
+    }
+  },
+  {
+    "step": "P03 用別人的 Face ID 確認",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "the passkey could not be verified",
+        "code": "passkey"
+      }
+    }
+  },
+  {
+    "step": "P04 Face ID 確認後產生配對碼",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "UKNU9VKR"
+      }
+    }
+  },
+  {
+    "step": "P05 輸錯配對碼",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P06 沒給配對碼",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P07 小寫、前後空白也認",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "token": "憑證",
+        "user": {
+          "id": "zAz3_1f4o41jLs1s",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P08 同一組用第二次",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P09 App 預檢",
+    "who": "app",
+    "req": {
+      "method": "OPTIONS",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 204,
+      "body": null,
+      "allowOrigin": "capacitor://localhost",
+      "allowMethods": "GET,POST,PUT,PATCH,DELETE,OPTIONS",
+      "allowHeaders": "Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-OpenGym-Account, If-Match, Content-Encoding"
+    }
+  },
+  {
+    "step": "P10 App 讀自己的帳號",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "zAz3_1f4o41jLs1s",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P11 App 讀資料",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": null,
+        "rev": 0
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P12 App 讀設定",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/config"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "invite_only": false,
+        "allow_guest": false,
+        "signed_in": false,
+        "default_lang": "zh-TW",
+        "media": {
+          "imageMB": 2,
+          "gifMB": 8,
+          "videoMB": 100,
+          "videoSec": 60,
+          "audioMB": 2,
+          "quotaMB": 200,
+          "workouts": true,
+          "days": true,
+          "sets": true,
+          "sounds": true,
+          "avatar": true,
+          "builtin": true
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P13 App 沒帶憑證寫資料（被擋）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 403,
+      "body": {
+        "error": "cross-origin request refused",
+        "code": "origin-mismatch",
+        "expected": "http://localhost:8080"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P14 App 帶壞掉的憑證",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P15 產生第一組",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "S8VVGXCJ"
+      }
+    }
+  },
+  {
+    "step": "P16 再產生一組",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "2PZ2TCZ6"
+      }
+    }
+  },
+  {
+    "step": "P17 舊的那組不能用了",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P18 新的那組可以",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "token": "憑證",
+        "user": {
+          "id": "G2mB6i2h6LLUafkk",
+          "name": "爸測試",
+          "admin": false
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P19 登出前產生",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "46WUPNGN"
+      }
+    }
+  },
+  {
+    "step": "P20 所有裝置登出",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/logout/all"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true
+      }
+    }
+  },
+  {
+    "step": "P21 登出前的配對碼不能用",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P22 登出前配對的手機憑證不能用",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 401,
+      "body": {
+        "error": "not signed in"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P23 重新登入後產生",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "EPPBKNWR"
+      }
+    }
+  },
+  {
+    "step": "P24 登出後產生的可以用",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "token": "憑證",
+        "user": {
+          "id": "zAz3_1f4o41jLs1s",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P25 新的手機憑證可以用",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/me"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "user": {
+          "id": "zAz3_1f4o41jLs1s",
+          "name": "Charlie測試",
+          "admin": true,
+          "owner": true
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P26 爸產生配對碼",
+    "who": "dad",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/create"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "code": "5Z86FMDV"
+      }
+    }
+  },
+  {
+    "step": "P27 管理員停用爸",
+    "who": "charlie",
+    "req": {
+      "method": "POST",
+      "path": "/api/admin/user/disable"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "id": "G2mB6i2h6LLUafkk",
+        "disabled": true
+      }
+    }
+  },
+  {
+    "step": "P28 停用後配對碼不能用",
+    "who": "app",
+    "req": {
+      "method": "POST",
+      "path": "/api/pair/redeem"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid or expired code",
+        "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  }
+]
