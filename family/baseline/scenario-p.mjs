@@ -101,5 +101,27 @@ export async function scenarioP({ base, rp }) {
   await step('P27 管理員停用爸', 'charlie', 'POST', '/api/admin/user/disable', { id: ids.dad, disabled: true });
   await redeem('P28 停用後配對碼不能用', d.body.code);
 
+  // 配對後 App 存資料（原版整份上傳，D53）：用 P24 換到的手機憑證（Charlie）
+  const app = bearer(ok2.body?.token);
+  const W = (id, d, ts) => ({ id, d, name: '測試訓練', start: ts, end: ts + 3600000, _ts: ts, entries: [] });
+  const T = 1796000000000;
+  const d0s = { routines: [], workouts: [W('w1', '2026-12-01', T)], bodyweight: [{ t: T, kg: 70 }], settings: { unit: 'kg' } };
+  const dp1 = await step('P29 App 第一次存（整份上傳）', 'app', 'PUT', '/api/data', { state: d0s, baseRev: 0, stamped: true }, app);
+  const dg1 = await step('P30 App 讀回來', 'app', 'GET', '/api/data', undefined, app);
+  const d1s = { ...dg1.body.state, workouts: [...dg1.body.state.workouts, W('w2', '2026-12-02', T + 86400000)] };
+  await step('P31 App 再存一筆（帶讀到的版本）', 'app', 'PUT', '/api/data', { state: d1s, baseRev: dg1.body.rev, stamped: true }, app);
+  const d2s = { ...dg1.body.state, bodyweight: [...dg1.body.state.bodyweight, { t: T + 2 * 86400000, kg: 69.5 }] };
+  await step('P32 另一台拿舊版本存（衝突，附整份）', 'app', 'PUT', '/api/data', { state: d2s, baseRev: dg1.body.rev, stamped: true }, app);
+  const dg2 = await step('P33 讀最新', 'app', 'GET', '/api/data', undefined, app);
+  const d3s = { ...dg2.body.state, workouts: dg2.body.state.workouts.filter(w => w.id !== 'w1'), deleted: { ...(dg2.body.state.deleted || {}), workouts: { w1: T + 3 * 86400000 } } };
+  await step('P34 App 刪掉一筆訓練', 'app', 'PUT', '/api/data', { state: d3s, baseRev: dg2.body.rev, stamped: true }, app);
+  await step('P35 讀回來（刪掉的不見）', 'app', 'GET', '/api/data', undefined, app);
+  const dg3 = await raw('app', 'GET', '/api/data', undefined, app);
+  await step('P36 不帶版本號直接蓋過（匯入備份）', 'app', 'PUT', '/api/data', { state: { ...dg3.body.state, settings: { unit: 'lb' } }, stamped: true }, app);
+  await step('P37 讀回來', 'app', 'GET', '/api/data', undefined, app);
+  await step('P38 整份是空的（被擋）', 'app', 'PUT', '/api/data', { state: { _rev: 3 }, baseRev: 0, stamped: true }, app);
+  await step('P39 workouts 不是清單（被擋）', 'app', 'PUT', '/api/data', { state: { workouts: 5 }, baseRev: 0, stamped: true }, app);
+  void dp1;
+
   return { log, ids, keys, raw, create, redeem };
 }

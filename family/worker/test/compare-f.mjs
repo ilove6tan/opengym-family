@@ -99,7 +99,9 @@ try {
   for (let i = 0; i < 100 && !up; i++) { await new Promise(r => setTimeout(r, 300)); try { up = (await fetch(BASE + '/api/health')).ok; } catch {} }
   if (!up) throw new Error('本機伺服器沒起來');
   const fixture = JSON.parse(fs.readFileSync(path.join(WORKER, '../baseline/fixtures/charlie_after_first_workout.json'), 'utf8'));
-  const pushState = async (raw, who, state, rev = 0) => raw(who, 'PUT', '/api/data', { baseRev: rev, stamped: true, ...diffRows({ keys: [], rows: new Map() }, docToRows(state)) });
+  // SYNC_WHOLE=1：改用原版的整份上傳（手機 App 的格式，伺服器自己算差異，D53），結果要跟標準答案一樣
+  const pushState = process.env.SYNC_WHOLE ? async (raw, who, state, rev = 0) => raw(who, 'PUT', '/api/data', { state, baseRev: rev, stamped: true })
+    : async (raw, who, state, rev = 0) => raw(who, 'PUT', '/api/data', { baseRev: rev, stamped: true, ...diffRows({ keys: [], rows: new Map() }, docToRows(state)) });
   const { log, ids, raw } = await scenarioF({ base: BASE, rp: { rpId: 'localhost', origin: BASE }, pushState, state: fixture.state });
   const rec = JSON.parse(fs.readFileSync(path.join(REC, 'phase-f.json'), 'utf8'));
   // 標準答案用錄的那天當基準、這次用今天，不然隔天跑每個日期都差一天

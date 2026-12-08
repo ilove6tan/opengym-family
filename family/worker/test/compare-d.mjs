@@ -99,7 +99,8 @@ try {
   if (!up) throw new Error('本機伺服器沒起來');
   const fixture = JSON.parse(fs.readFileSync(path.resolve(REC, '../fixtures/charlie_after_first_workout.json'), 'utf8'));
   // 改寫版的上傳格式：跟伺服器現在的那份比出有改的幾列
-  const pushState = async (raw, who, state, rev = 0) => {
+  // SYNC_WHOLE=1：改用原版的整份上傳（手機 App 的格式，伺服器自己算差異，D53），結果要跟標準答案一樣
+  const pushState = process.env.SYNC_WHOLE ? async (raw, who, state, rev = 0) => raw(who, 'PUT', '/api/data', { state, baseRev: rev, stamped: true }) : async (raw, who, state, rev = 0) => {
     const cur = rev ? (await raw(who, 'GET', '/api/data')).body : null;
     const before = cur?.state ? docToRows(cur.state) : { keys: [], rows: new Map() };
     return raw(who, 'PUT', '/api/data', { baseRev: rev ? cur.rev : 0, stamped: true, ...diffRows(before, docToRows(state)) });

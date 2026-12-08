@@ -53,7 +53,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "UKNU9VKR"
+        "code": "MQFAMLJ4"
       }
     }
   },
@@ -101,7 +101,7 @@
       "body": {
         "token": "憑證",
         "user": {
-          "id": "zAz3_1f4o41jLs1s",
+          "id": "td3aDKbujuLNxSjD",
           "name": "Charlie測試",
           "admin": true,
           "owner": true
@@ -152,7 +152,7 @@
       "status": 200,
       "body": {
         "user": {
-          "id": "zAz3_1f4o41jLs1s",
+          "id": "td3aDKbujuLNxSjD",
           "name": "Charlie測試",
           "admin": true,
           "owner": true
@@ -251,7 +251,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "S8VVGXCJ"
+        "code": "SBWCZXL7"
       }
     }
   },
@@ -265,7 +265,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "2PZ2TCZ6"
+        "code": "26Z9HS2V"
       }
     }
   },
@@ -297,7 +297,7 @@
       "body": {
         "token": "憑證",
         "user": {
-          "id": "G2mB6i2h6LLUafkk",
+          "id": "wxQIPaFgPFPcg59Q",
           "name": "爸測試",
           "admin": false
         }
@@ -315,7 +315,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "46WUPNGN"
+        "code": "LMPNYB4A"
       }
     }
   },
@@ -374,7 +374,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "EPPBKNWR"
+        "code": "THJ424CN"
       }
     }
   },
@@ -390,7 +390,7 @@
       "body": {
         "token": "憑證",
         "user": {
-          "id": "zAz3_1f4o41jLs1s",
+          "id": "td3aDKbujuLNxSjD",
           "name": "Charlie測試",
           "admin": true,
           "owner": true
@@ -410,7 +410,7 @@
       "status": 200,
       "body": {
         "user": {
-          "id": "zAz3_1f4o41jLs1s",
+          "id": "td3aDKbujuLNxSjD",
           "name": "Charlie測試",
           "admin": true,
           "owner": true
@@ -429,7 +429,7 @@
     "res": {
       "status": 200,
       "body": {
-        "code": "5Z86FMDV"
+        "code": "2QBMKQMF"
       }
     }
   },
@@ -444,7 +444,7 @@
       "status": 200,
       "body": {
         "ok": true,
-        "id": "G2mB6i2h6LLUafkk",
+        "id": "wxQIPaFgPFPcg59Q",
         "disabled": true
       }
     }
@@ -461,6 +461,353 @@
       "body": {
         "error": "invalid or expired code",
         "code": "pair-invalid"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P29 App 第一次存（整份上傳）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "ts": null,
+        "rev": 1,
+        "wid": "a09b2cdcce0ff226"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P30 App 讀回來",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "routines": [],
+          "workouts": [
+            {
+              "id": "w1",
+              "d": "2026-12-01",
+              "name": "測試訓練",
+              "start": 1796000000000,
+              "end": 1796003600000,
+              "_ts": 1796000000000,
+              "entries": []
+            }
+          ],
+          "bodyweight": [
+            {
+              "t": 1796000000000,
+              "kg": 70
+            }
+          ],
+          "settings": {
+            "unit": "kg"
+          },
+          "_rev": 1,
+          "_wids": [],
+          "_wid": "a09b2cdcce0ff226"
+        },
+        "rev": 1
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P31 App 再存一筆（帶讀到的版本）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "ts": null,
+        "rev": 2,
+        "wid": "a3b0a39d65489c75"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P32 另一台拿舊版本存（衝突，附整份）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 409,
+      "body": {
+        "error": "conflict",
+        "rev": 2,
+        "state": {
+          "routines": [],
+          "workouts": [
+            {
+              "id": "w1",
+              "d": "2026-12-01",
+              "name": "測試訓練",
+              "start": 1796000000000,
+              "end": 1796003600000,
+              "_ts": 1796000000000,
+              "entries": []
+            },
+            {
+              "id": "w2",
+              "d": "2026-12-02",
+              "name": "測試訓練",
+              "start": 1796086400000,
+              "end": 1796090000000,
+              "_ts": 1796086400000,
+              "entries": []
+            }
+          ],
+          "bodyweight": [
+            {
+              "t": 1796000000000,
+              "kg": 70
+            }
+          ],
+          "settings": {
+            "unit": "kg"
+          },
+          "_rev": 2,
+          "_wids": [
+            "a09b2cdcce0ff226"
+          ],
+          "_wid": "a3b0a39d65489c75"
+        }
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P33 讀最新",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "routines": [],
+          "workouts": [
+            {
+              "id": "w1",
+              "d": "2026-12-01",
+              "name": "測試訓練",
+              "start": 1796000000000,
+              "end": 1796003600000,
+              "_ts": 1796000000000,
+              "entries": []
+            },
+            {
+              "id": "w2",
+              "d": "2026-12-02",
+              "name": "測試訓練",
+              "start": 1796086400000,
+              "end": 1796090000000,
+              "_ts": 1796086400000,
+              "entries": []
+            }
+          ],
+          "bodyweight": [
+            {
+              "t": 1796000000000,
+              "kg": 70
+            }
+          ],
+          "settings": {
+            "unit": "kg"
+          },
+          "_rev": 2,
+          "_wids": [
+            "a09b2cdcce0ff226"
+          ],
+          "_wid": "a3b0a39d65489c75"
+        },
+        "rev": 2
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P34 App 刪掉一筆訓練",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "ts": null,
+        "rev": 3,
+        "wid": "f1e8d80fff0e8781"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P35 讀回來（刪掉的不見）",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "routines": [],
+          "workouts": [
+            {
+              "id": "w2",
+              "d": "2026-12-02",
+              "name": "測試訓練",
+              "start": 1796086400000,
+              "end": 1796090000000,
+              "_ts": 1796086400000,
+              "entries": []
+            }
+          ],
+          "bodyweight": [
+            {
+              "t": 1796000000000,
+              "kg": 70
+            }
+          ],
+          "settings": {
+            "unit": "kg"
+          },
+          "_rev": 3,
+          "_wids": [
+            "a09b2cdcce0ff226",
+            "a3b0a39d65489c75"
+          ],
+          "_wid": "f1e8d80fff0e8781",
+          "deleted": {
+            "workouts": {
+              "w1": 1796259200000
+            }
+          }
+        },
+        "rev": 3
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P36 不帶版本號直接蓋過（匯入備份）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "ok": true,
+        "ts": null,
+        "rev": 4,
+        "wid": "1c9743f62a083891"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P37 讀回來",
+    "who": "app",
+    "req": {
+      "method": "GET",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 200,
+      "body": {
+        "state": {
+          "routines": [],
+          "workouts": [
+            {
+              "id": "w2",
+              "d": "2026-12-02",
+              "name": "測試訓練",
+              "start": 1796086400000,
+              "end": 1796090000000,
+              "_ts": 1796086400000,
+              "entries": []
+            }
+          ],
+          "bodyweight": [
+            {
+              "t": 1796000000000,
+              "kg": 70
+            }
+          ],
+          "settings": {
+            "unit": "lb"
+          },
+          "_rev": 4,
+          "_wids": [
+            "a09b2cdcce0ff226",
+            "a3b0a39d65489c75",
+            "f1e8d80fff0e8781"
+          ],
+          "_wid": "1c9743f62a083891",
+          "deleted": {
+            "workouts": {
+              "w1": 1796259200000
+            }
+          }
+        },
+        "rev": 4
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P38 整份是空的（被擋）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "state required"
+      },
+      "allowOrigin": "capacitor://localhost"
+    }
+  },
+  {
+    "step": "P39 workouts 不是清單（被擋）",
+    "who": "app",
+    "req": {
+      "method": "PUT",
+      "path": "/api/data"
+    },
+    "res": {
+      "status": 400,
+      "body": {
+        "error": "invalid state"
       },
       "allowOrigin": "capacitor://localhost"
     }

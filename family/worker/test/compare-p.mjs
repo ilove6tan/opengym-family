@@ -35,6 +35,8 @@ function normalizer() {
     if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, v]) => [kk, walk(v, kk)]));
     if (k === 'token' && typeof x === 'string') return '憑證';
     if (k === 'id' && typeof x === 'string') return tag(x);
+    // 每次寫入的亂數編號（wid、_wid、_wids），兩邊各自產生：照出現順序比
+    if ((k === 'wid' || k === '_wid' || k === '_wids') && typeof x === 'string' && /^[0-9a-f]{16}$/.test(x)) return tag('寫入' + x);
     if (k === 'code' && typeof x === 'string' && /^[A-HJ-NP-Z2-9]{8}$/.test(x)) return '配對碼';
     if (typeof x === 'string') return x.replace(/http:\/\/localhost:\d+/g, '伺服器');
     return x;

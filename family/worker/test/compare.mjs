@@ -310,7 +310,9 @@ try {
   const recC = JSON.parse(fs.readFileSync(path.join(REC, 'phase-c.json'), 'utf8'));
   const fixture = JSON.parse(fs.readFileSync(path.resolve(REC, '../fixtures/charlie_after_first_workout.json'), 'utf8'));
   const empty = { keys: [], rows: new Map() };
-  const pushState = (raw, who, state) => raw(who, 'PUT', '/api/data', { baseRev: 0, stamped: true, ...diffRows(empty, docToRows(state)) });
+  // SYNC_WHOLE=1：改用原版的整份上傳（手機 App 的格式，伺服器自己算差異，D53），結果要跟標準答案一樣
+  const pushState = process.env.SYNC_WHOLE ? (raw, who, state) => raw(who, 'PUT', '/api/data', { state, baseRev: 0, stamped: true })
+    : (raw, who, state) => raw(who, 'PUT', '/api/data', { baseRev: 0, stamped: true, ...diffRows(empty, docToRows(state)) });
   const mine = await scenarioC({ base: BASE, rp: RP, pushState, state: fixture.state });
   const byStep = Object.fromEntries(mine.map(x => [x.step, x]));
   for (const b of recC) {

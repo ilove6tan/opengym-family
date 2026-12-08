@@ -21,6 +21,11 @@ export function docStore(db, uid) {
       return { meta: toMeta(m.results[0]), index: new Set(ix.results.map(r => rowId(r.p, r.k))), rows: toRows(rs.results) };
     },
     async meta() { return toMeta(await metaQ().first()); },
+    // App 整份上傳用（D53）：版本資訊和全部的列同一批讀，中間不會被別人的寫入插隊
+    async snapshot() {
+      const [m, rs] = await db.batch([metaQ(), db.prepare('SELECT p, k, data FROM doc_rows WHERE user_id = ? AND gone = 0').bind(uid)]);
+      return { meta: toMeta(m.results[0]), rows: rs.results };
+    },
     async index() { return new Set((await indexQ().all()).results.map(r => rowId(r.p, r.k))); },
     async rows(ids) { return ids.length ? toRows((await rowsQ(ids).all()).results) : new Map(); },
     async listKeys(f) {
