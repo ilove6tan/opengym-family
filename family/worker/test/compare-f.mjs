@@ -42,6 +42,7 @@ function normalizer(today) {
   const tag = v => { if (!seen.has(v)) seen.set(v, `#${seen.size + 1}`); return seen.get(v); };
   const ID = /^([a-z]{1,2}_[A-Za-z0-9_-]{6,}|[A-Za-z0-9_-]{16}|TR-[A-Z0-9]{5}-[A-Z0-9]{5}|[0-9a-f]{16})$/;
   // 第 6 段：金鑰（ogt_）、換卡碼（ogr_）、client（ogc_）、同意請求編號和一次性代碼、App 自己產生的課表和訓練編號
+  const ID6_WORDS = new Set(['measurements']);
   const ID6 = /^(og[tr]_[A-Za-z0-9_-]{43}|ogc_[A-Za-z0-9_-]{24}|[A-Za-z0-9_-]{24}|[A-Za-z0-9_-]{43}|m[a-z0-9]{10,14})$/;
   const host = s => s.replace(/https?:\/\/localhost:\d+/g, '伺服器').replace(/http%3A%2F%2Flocalhost%3A\d+/g, '伺服器')
     .replace(/([?&#](code|connect\/)=?|#\/connect\/)([A-Za-z0-9_%-]{20,})/g, (m, a, b, v) => a + tag(decodeURIComponent(v)));
@@ -49,7 +50,9 @@ function normalizer(today) {
     if (Array.isArray(x)) return x.map(y => walk(y, k));
     if (k === 'hint' && typeof x === 'string') return '前幾碼';
     if ((k === 'expires_in' || k === 'client_id_issued_at') && typeof x === 'number') return '秒數';
-    if (typeof x === 'string' && ID6.test(x) && !/^\d+$/.test(x) && !/^[a-z]+$/.test(x)) return tag(x);
+    // 欄位名（measurements）長得像 App 編號 m[a-z0-9]{10,14}，明列不換；不能用「全是字母就不換」：
+    // App 編號＝時間的 36 進位＋亂數，偶爾整串剛好全是字母（mrmx…），會漏換、後面代號整排差 1 號（2026-12-09 LifeOS 4-2 第 4 張）
+    if (typeof x === 'string' && ID6.test(x) && !/^\d+$/.test(x) && !ID6_WORDS.has(x)) return tag(x);
     if (typeof x === 'string' && /localhost(:|%3A)\d+/.test(x)) x = host(x);
     // 欄位名稱裡的編號也換（被刪的課表 deleted.routines.<編號>、復原指紋 routines|<編號>）
     if (x && typeof x === 'object') return Object.fromEntries(Object.entries(x).map(([kk, v]) => [kk.split('|').map(p => (ID.test(p) && !/^\d+$/.test(p) ? tag(p) : today && /^\d{4}-\d{2}-\d{2}$/.test(p) ? relDate(p) : p)).join('|'), walk(v, kk)]));
