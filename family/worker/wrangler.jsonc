@@ -36,6 +36,10 @@
     "SESSION_DAYS": "90"
   },
   "observability": { "enabled": true },
+  // 流量限制（LifeOS 4-2 第 8 張）：每個來源地址每 60 秒最多 120 次 /api 請求，超過回 429。
+  // 擋的是有人狂打把 D1 每日額度吃光；擋不了帳號每天 10 萬個 Worker 請求（被擋的也算），那要自訂網域加防火牆規則。
+  // localtest 不設：測試一分鐘打幾百次，會被自己擋到
+  "ratelimits": [{ "name": "API_LIMIT", "namespace_id": "1001", "simple": { "limit": 120, "period": 60 } }],
   // 第 5 段：每人一個盒子（休息倒數、每分鐘提醒各算各的計算時間），免費方案要用 SQLite 版
   "durable_objects": { "bindings": [{ "name": "PUSH_BOX", "class_name": "PushBox" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PushBox"] }],

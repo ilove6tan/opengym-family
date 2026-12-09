@@ -29,6 +29,14 @@ const THROTTLED = {
   'POST /api/pair/create': null,
 };
 
+// 流量限制（wrangler.jsonc ratelimits）：只算外面進來的 /api、/.well-known、/mcp，先於查登入、查資料庫，被擋的不碰 D1；
+// /mcp 在程式裡轉呼叫 /api 的那幾次不再算（內部請求沒有來源地址）。沒設這個綁定（本機測試）就不限
+async function overLimit(req, env) {
+  if (!env.API_LIMIT) return false;
+  const { success } = await env.API_LIMIT.limit({ key: addressOf(req) });
+  return !success;
+}
+
 async function handleApi(req, env, ectx) {
   let cfg;
   try { cfg = configOf(env); }
@@ -91,6 +99,9 @@ export default {
   async fetch(req, env, ectx) {
     env = meteredEnv(env);   // 只有本機檢查開 D1_METER 時才換
     const path = new URL(req.url).pathname;
+    if ((path.startsWith('/api/') || path.startsWith('/.well-known/') || path === '/mcp' || path === '/mcp/') && await overLimit(req, env)) {
+      return withSecurityHeaders(await withCors(req, async () => tooMany(60)));   // 手機 App 也看得到 429
+    }
     // 接口回應也帶安全標頭（原版 nginx 每個回應都加）
     if (path.startsWith('/api/')) return withSecurityHeaders(await withCors(req, () => handleApi(req, env, ectx)));
     if (path.startsWith('/.well-known/')) return withSecurityHeaders(await handleApi(req, env, ectx));
